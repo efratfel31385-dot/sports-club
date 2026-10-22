@@ -32,7 +32,12 @@ CREATE TABLE IF NOT EXISTS members(id SERIAL PRIMARY KEY, name TEXT NOT NULL, ph
 CREATE TABLE IF NOT EXISTS bookings(id SERIAL PRIMARY KEY, member_id INT NOT NULL REFERENCES members(id) ON DELETE CASCADE, class_id INT NOT NULL REFERENCES classes(id),
   "date" TEXT NOT NULL, starts_at BIGINT NOT NULL, kind TEXT NOT NULL DEFAULT 'regular', status TEXT NOT NULL DEFAULT 'booked');
 CREATE INDEX IF NOT EXISTS b_cd ON bookings(class_id,"date"); CREATE INDEX IF NOT EXISTS b_m ON bookings(member_id);
-CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);`);
+CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
+ALTER TABLE members ADD COLUMN IF NOT EXISTS class2_id INT REFERENCES classes(id);
+ALTER TABLE members ADD COLUMN IF NOT EXISTS approved INT NOT NULL DEFAULT 1;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS attended INT;
+CREATE TABLE IF NOT EXISTS closures(class_id INT NOT NULL REFERENCES classes(id), "date" TEXT NOT NULL, PRIMARY KEY(class_id,"date"));
+CREATE TABLE IF NOT EXISTS waitlist(id SERIAL PRIMARY KEY, member_id INT NOT NULL REFERENCES members(id) ON DELETE CASCADE, class_id INT NOT NULL REFERENCES classes(id), "date" TEXT NOT NULL, UNIQUE(member_id,class_id,"date"));`);
   if (process.env.RESET_ADMIN === 'yes') await q("DELETE FROM meta WHERE k='admin_pw'"); // חזרה לסיסמה הזמנית אם נשכחה
   if (!await one("SELECT 1 x FROM meta WHERE k='seed1'")) { // השיעורים הקיימים בסטודיו – נטענים פעם אחת בלבד
     for (const [w, t] of [[1,'10:00'],[1,'20:00'],[1,'21:00'],[3,'10:00'],[3,'19:00'],[3,'20:00'],[3,'21:00']])
@@ -70,41 +75,56 @@ const sessionDates = (c, from, n) => { const f = addDays(from, (c.weekday - wd(f
 function futureStart(c) { let from = today(); for (;;) { const d = sessionDates(c, from, 1)[0]; if (epoch(d, c.time) > Date.now() + 2 * 3600e3) return d; from = addDays(d, 1); } }
 const CLS = 'SELECT c.*,t.name AS type FROM classes c LEFT JOIN types t ON t.id=c.type_id';
 const getClass = (id, x) => one(CLS + ' WHERE c.id=$1', [parseInt(id) || 0], x);
-const getMember = (id, x) => one('SELECT m.*,c.weekday,c."time",t.name AS type FROM members m JOIN classes c ON c.id=m.class_id LEFT JOIN types t ON t.id=c.type_id WHERE m.id=$1', [+id || 0], x);
+const MSEL = 'SELECT m.*,c.weekday,c."time",t.name AS type,c2.weekday AS weekday2,c2."time" AS time2,t2.name AS type2 FROM members m JOIN classes c ON c.id=m.class_id LEFT JOIN types t ON t.id=c.type_id LEFT JOIN classes c2 ON c2.id=m.class2_id LEFT JOIN types t2 ON t2.id=c2.type_id';
+const getMember = (id, x) => one(MSEL + ' WHERE m.id=$1', [+id || 0], x);
 async function counts(x) { // כמה רשומות בכל שיעור בכל תאריך (שאילתה אחת)
   const m = new Map(); for (const r of await q("SELECT class_id,\"date\",COUNT(*) n FROM bookings WHERE status='booked' AND \"date\">=$1 GROUP BY class_id,\"date\"", [addDays(today(), -1)], x)) m.set(r.class_id + '|' + r.date, r.n);
   return k => m.get(k) || 0;
 }
 const booked = async (x, c, d) => (await one("SELECT COUNT(*) n FROM bookings WHERE class_id=$1 AND \"date\"=$2 AND status='booked'", [c, d], x)).n;
-const insB = (x, mid, cid, d, st, kind) => q('INSERT INTO bookings(member_id,class_id,"date",starts_at,kind) VALUES($1,$2,$3,$4,$5)', [mid, cid, d, st, kind], x);
+const insB = (x, mid, cid, d, st, kind, status = 'booked') => q('INSERT INTO bookings(member_id,class_id,"date",starts_at,kind,status) VALUES($1,$2,$3,$4,$5,$6)', [mid, cid, d, st, kind, status], x);
 
-async function addMember(x, f, cls, startDate, n) { // בתוך tx
-  const dates = sessionDates(cls, startDate, n);
-  for (const d of dates) if (d >= today() && await booked(x, cls.id, d) >= CAP) throw new E(`החוג מלא בתאריך ${d.split('-').reverse().join('/')}`, 409);
-  const r = await one('INSERT INTO members(name,phone,idh,username,pw,class_id,source,paid,sub_start,sub_end,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING id',
-    [f.name, f.phone || null, f.idh || null, f.username || null, f.pw || null, cls.id, f.source, f.paid ? 1 : 0, dates[0], dates[n - 1], Date.now()], x);
-  for (const d of dates) await insB(x, r.id, cls.id, d, epoch(d, cls.time), 'regular');
+async function addMember(x, f, list, n) { // list = [{cls,start}] – שיעור אחד או שניים בשבוע (בתוך tx)
+  const plan = list.map(({ cls, start }) => ({ cls, dates: sessionDates(cls, start, n) }));
+  for (const p of plan) for (const d of p.dates) if (d >= today() && await booked(x, p.cls.id, d) >= CAP) throw new E(`החוג מלא בתאריך ${d.split('-').reverse().join('/')}`, 409);
+  const all = plan.flatMap(p => p.dates).sort(), pending = f.approved === 0;
+  const r = await one('INSERT INTO members(name,phone,username,pw,class_id,class2_id,source,paid,approved,sub_start,sub_end,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id',
+    [f.name, f.phone || null, f.username || null, f.pw || null, plan[0].cls.id, plan[1] ? plan[1].cls.id : null, f.source, f.paid ? 1 : 0, pending ? 0 : 1, all[0], all[all.length - 1], Date.now()], x);
+  for (const p of plan) for (const d of p.dates) await insB(x, r.id, p.cls.id, d, epoch(d, p.cls.time), 'regular', pending ? 'pending' : 'booked');
   return r.id;
 }
 function memberData(m, bk) {
   const now = Date.now();
-  bk = bk.map(b => ({ id: b.id, starts_at: b.starts_at, status: b.status, kind: b.kind, class_id: b.class_id, date: b.date, canCancel: b.status === 'booked' && b.starts_at - now >= CANCEL_H * 3600e3 }));
+  bk = bk.map(b => ({ id: b.id, starts_at: b.starts_at, status: b.status, kind: b.kind, class_id: b.class_id, date: b.date, closed: !!b.closed, attended: b.attended, canCancel: b.status === 'booked' && b.starts_at - now >= CANCEL_H * 3600e3 }));
   const cancelled = bk.filter(b => b.kind === 'regular' && b.status === 'cancelled').length;
   const usedMk = bk.filter(b => b.kind === 'makeup' && b.status !== 'cancelled').length;
-  return { id: m.id, name: m.name, phone: m.phone, username: m.username, source: m.source, paid: !!m.paid, weekday: m.weekday, time: m.time, type: m.type,
+  return { id: m.id, name: m.name, phone: m.phone, username: m.username, source: m.source, paid: !!m.paid, weekday: m.weekday, time: m.time, type: m.type, weekday2: m.weekday2, time2: m.time2, type2: m.type2, approved: m.approved !== 0,
     subStart: m.sub_start, subEnd: m.sub_end,
     remaining: bk.filter(b => b.status === 'booked' && b.starts_at > now).length,
     done: bk.filter(b => b.status === 'booked' && b.starts_at <= now).length,
     credits: Math.max(0, cancelled - usedMk),
     next: (bk.find(b => b.status === 'booked' && b.starts_at > now) || {}).starts_at || null, bookings: bk };
 }
-const myBookings = (id, x) => q('SELECT id,starts_at,status,kind,class_id,"date" FROM bookings WHERE member_id=$1 ORDER BY starts_at', [id], x);
+const myBookings = (id, x) => q('SELECT b.id,b.starts_at,b.status,b.kind,b.class_id,b."date",b.attended,(cl.class_id IS NOT NULL) AS closed FROM bookings b LEFT JOIN closures cl ON cl.class_id=b.class_id AND cl."date"=b."date" WHERE b.member_id=$1 ORDER BY b.starts_at', [id], x);
 async function bookExtra(x, m, cls, date) { // שיעור השלמה (בתוך tx)
   if (!cls || !validDate(date) || wd(date) !== cls.weekday) throw new E('השיעור לא קיים');
   if (epoch(date, cls.time) < Date.now() + 3600e3) throw new E('אי אפשר להירשם לשיעור שמתחיל בקרוב או שכבר עבר');
+  if (await one('SELECT 1 x FROM closures WHERE class_id=$1 AND "date"=$2', [cls.id, date], x)) throw new E('האימון הזה בוטל על ידי הסטודיו');
   if (await booked(x, cls.id, date) >= CAP) throw new E('השיעור מלא', 409);
   if (await one("SELECT 1 x FROM bookings WHERE member_id=$1 AND class_id=$2 AND \"date\"=$3 AND status='booked'", [m.id, cls.id, date], x)) throw new E('את כבר רשומה לשיעור הזה', 409);
   await insB(x, m.id, cls.id, date, epoch(date, cls.time), 'makeup');
+}
+
+async function promote(x, classId, date) { // מקום התפנה: הראשונה ברשימת ההמתנה (שיש לה זכות השלמה) נכנסת
+  const cls = await getClass(classId, x);
+  if (!cls || await one('SELECT 1 x FROM closures WHERE class_id=$1 AND "date"=$2', [classId, date], x)) return;
+  while (await booked(x, classId, date) < CAP) {
+    const w = await one('SELECT * FROM waitlist WHERE class_id=$1 AND "date"=$2 ORDER BY id LIMIT 1', [classId, date], x);
+    if (!w) return;
+    await q('DELETE FROM waitlist WHERE id=$1', [w.id], x);
+    const m = await getMember(w.member_id, x);
+    if (m && memberData(m, await myBookings(m.id, x)).credits >= 1 && epoch(date, cls.time) > Date.now() + 3600e3) await insB(x, m.id, classId, date, epoch(date, cls.time), 'makeup');
+  }
 }
 
 // ---------- app ----------
@@ -140,7 +160,9 @@ app.post('/api/register', h(async (req, res) => {
   const pw = hashPw(req.body.password);
   const id = await tx(async x => {
     const cls = await getClass(req.body.classId, x); if (!cls) throw new E('נא לבחור שיעור');
-    return addMember(x, { name, phone, username, pw, source: 'self' }, cls, futureStart(cls), SESSIONS);
+    const cls2 = req.body.classId2 ? await getClass(req.body.classId2, x) : null;
+    if (req.body.classId2 && (!cls2 || cls2.id === cls.id)) throw new E('השיעור השני לא תקין');
+    return addMember(x, { name, phone, username, pw, source: 'self', approved: 0 }, [{ cls, start: futureStart(cls) }, ...(cls2 ? [{ cls: cls2, start: futureStart(cls2) }] : [])], SESSIONS);
   });
   setSession(res, { role: 'member', id }); res.json({ ok: true });
 }));
@@ -182,21 +204,27 @@ app.post('/api/logout', (req, res) => { res.clearCookie('s'); res.json({ ok: tru
 app.get('/api/me', auth('member'), h(async (req, res) => {
   const m = await getMember(req.user.id); if (!m) return res.status(401).json({ error: 'נדרשת התחברות' });
   const d = memberData(m, await myBookings(m.id)), cnt = await counts();
-  d.bookings.forEach(b => { b.canRestore = b.status === 'cancelled' && b.starts_at > Date.now() + 3600e3 && d.credits >= 1 && cnt(b.class_id + '|' + b.date) < CAP; });
+  d.bookings.forEach(b => { b.canRestore = !b.closed && b.status === 'cancelled' && b.starts_at > Date.now() + 3600e3 && d.credits >= 1 && cnt(b.class_id + '|' + b.date) < CAP; });
+  d.waitlist = (await q('SELECT w.id,w.class_id,w."date",c."time" FROM waitlist w JOIN classes c ON c.id=w.class_id WHERE w.member_id=$1 ORDER BY w."date"', [m.id])).map(w => ({ ...w, starts_at: epoch(w.date, w.time) }));
   res.json({ ...d, cancelHours: CANCEL_H });
 }));
 app.post('/api/cancel/:id', auth('member'), h(async (req, res) => {
-  const b = await one('SELECT * FROM bookings WHERE id=$1 AND member_id=$2', [parseInt(req.params.id) || 0, req.user.id]);
-  if (!b || b.status !== 'booked') throw new E('השיעור לא נמצא', 404);
-  if (b.starts_at - Date.now() < CANCEL_H * 3600e3) throw new E(`אפשר לבטל עד ${CANCEL_H} שעות לפני השיעור`);
-  await q("UPDATE bookings SET status='cancelled' WHERE id=$1", [b.id]);
-  res.json({ ok: true, last: await booked(pool, b.class_id, b.date) === 0, starts_at: b.starts_at }); // last = היא האחרונה שביטלה באימון הזה
+  const out = await tx(async x => {
+    const b = await one('SELECT * FROM bookings WHERE id=$1 AND member_id=$2', [parseInt(req.params.id) || 0, req.user.id], x);
+    if (!b || b.status !== 'booked') throw new E('השיעור לא נמצא', 404);
+    if (b.starts_at - Date.now() < CANCEL_H * 3600e3) throw new E(`אפשר לבטל עד ${CANCEL_H} שעות לפני השיעור`);
+    await q("UPDATE bookings SET status='cancelled' WHERE id=$1", [b.id], x);
+    await promote(x, b.class_id, b.date); // מי שברשימת המתנה נכנסת במקומה
+    return { ok: true, last: await booked(x, b.class_id, b.date) === 0, starts_at: b.starts_at };
+  });
+  res.json(out);
 }));
 app.post('/api/restore/:id', auth('member'), h(async (req, res) => { // הפעלה מחדש של שיעור שבוטל, אם יש מקום
   await tx(async x => {
     const m = await getMember(req.user.id, x);
     const b = await one('SELECT * FROM bookings WHERE id=$1 AND member_id=$2', [parseInt(req.params.id) || 0, m.id], x);
     if (!b || b.status !== 'cancelled') throw new E('השיעור לא נמצא', 404);
+    if (await one('SELECT 1 x FROM closures WHERE class_id=$1 AND "date"=$2', [b.class_id, b.date], x)) throw new E('האימון הזה בוטל על ידי הסטודיו');
     if (b.starts_at < Date.now() + 3600e3) throw new E('אי אפשר להפעיל מחדש שיעור שמתחיל בקרוב או שכבר עבר');
     if (memberData(m, await myBookings(m.id, x)).credits < 1) throw new E('כבר בחרת שיעור השלמה במקום. כדי להפעיל מחדש את השיעור הזה, בטלי קודם את שיעור ההשלמה');
     if (await booked(x, b.class_id, b.date) >= CAP) throw new E('השיעור כבר מלא, אפשר לבחור שיעור השלמה אחר', 409);
@@ -205,17 +233,32 @@ app.post('/api/restore/:id', auth('member'), h(async (req, res) => { // הפעל
   });
   res.json({ ok: true });
 }));
-app.get('/api/slots', auth('member'), h(async (req, res) => { // שיעורים פנויים להשלמה
+app.get('/api/slots', auth('member'), h(async (req, res) => { // שיעורים להשלמה (גם מלאים, לרשימת המתנה)
   const m = await getMember(req.user.id), t = today(), last = addDays(t, 28), out = [], cnt = await counts();
-  const mine = new Set((await q("SELECT class_id,\"date\" FROM bookings WHERE member_id=$1 AND status='booked'", [m.id])).map(r => r.class_id + '|' + r.date));
+  const keys = rows => new Set(rows.map(r => r.class_id + '|' + r.date));
+  const mine = keys(await q("SELECT class_id,\"date\" FROM bookings WHERE member_id=$1 AND status='booked'", [m.id]));
+  const closed = keys(await q('SELECT class_id,"date" FROM closures WHERE "date">=$1', [t]));
+  const wl = keys(await q('SELECT class_id,"date" FROM waitlist WHERE member_id=$1', [m.id]));
   for (const c of await q(CLS))
     for (const d of sessionDates(c, t, 5)) {
-      const st = epoch(d, c.time), free = CAP - cnt(c.id + '|' + d);
-      if (d > last || st < Date.now() + 3600e3 || free <= 0 || mine.has(c.id + '|' + d)) continue;
-      out.push({ classId: c.id, date: d, time: c.time, type: c.type, starts_at: st, free });
+      const k = c.id + '|' + d, st = epoch(d, c.time);
+      if (d > last || st < Date.now() + 3600e3 || mine.has(k) || closed.has(k)) continue;
+      out.push({ classId: c.id, date: d, time: c.time, type: c.type, starts_at: st, free: CAP - cnt(k), onList: wl.has(k) });
     }
   res.json(out.sort((a, b) => a.starts_at - b.starts_at));
 }));
+app.post('/api/waitlist', auth('member'), h(async (req, res) => {
+  await tx(async x => {
+    const m = await getMember(req.user.id, x), cls = await getClass(req.body.classId, x), date = req.body.date;
+    if (!cls || !validDate(date) || wd(date) !== cls.weekday || epoch(date, cls.time) < Date.now() + 3600e3) throw new E('השיעור לא קיים');
+    if (memberData(m, await myBookings(m.id, x)).credits < 1) throw new E('אין לך שיעורים להשלמה');
+    if (await booked(x, cls.id, date) < CAP) throw new E('יש מקום פנוי בשיעור, אפשר להירשם ישירות');
+    if (await one('SELECT 1 x FROM closures WHERE class_id=$1 AND "date"=$2', [cls.id, date], x)) throw new E('האימון הזה בוטל על ידי הסטודיו');
+    await q('INSERT INTO waitlist(member_id,class_id,"date") VALUES($1,$2,$3) ON CONFLICT DO NOTHING', [m.id, cls.id, date], x);
+  });
+  res.json({ ok: true });
+}));
+app.delete('/api/waitlist/:id', auth('member'), h(async (req, res) => { await q('DELETE FROM waitlist WHERE id=$1 AND member_id=$2', [parseInt(req.params.id) || 0, req.user.id]); res.json({ ok: true }); }));
 app.post('/api/makeup', auth('member'), h(async (req, res) => {
   await tx(async x => {
     const m = await getMember(req.user.id, x);
@@ -228,7 +271,7 @@ app.post('/api/makeup', auth('member'), h(async (req, res) => {
 // --- מנהלת ---
 const A = auth('admin');
 app.get('/api/admin/members', A, h(async (req, res) => {
-  const ms = await q('SELECT m.*,c.weekday,c."time",t.name AS type FROM members m JOIN classes c ON c.id=m.class_id LEFT JOIN types t ON t.id=c.type_id ORDER BY m.name');
+  const ms = await q(MSEL + ' ORDER BY m.name');
   const bks = await q('SELECT id,member_id,starts_at,status,kind FROM bookings ORDER BY starts_at');
   res.json(ms.map(m => memberData(m, bks.filter(b => b.member_id === m.id))));
 }));
@@ -254,7 +297,7 @@ app.post('/api/admin/classes/:id/type', A, h(async (req, res) => {
 }));
 app.delete('/api/admin/classes/:id', A, h(async (req, res) => {
   const id = parseInt(req.params.id) || 0;
-  if (await one('SELECT 1 x FROM members WHERE class_id=$1', [id]) || await one('SELECT 1 x FROM bookings WHERE class_id=$1', [id])) throw new E('אי אפשר למחוק שיעור שיש בו משתתפות');
+  if (await one('SELECT 1 x FROM members WHERE class_id=$1 OR class2_id=$1', [id]) || await one('SELECT 1 x FROM bookings WHERE class_id=$1', [id])) throw new E('אי אפשר למחוק שיעור שיש בו משתתפות');
   await q('DELETE FROM classes WHERE id=$1', [id]); res.json({ ok: true });
 }));
 app.get('/api/admin/types', A, h(async (req, res) => res.json(await q('SELECT * FROM types ORDER BY name'))));
@@ -273,8 +316,10 @@ app.post('/api/admin/members', A, h(async (req, res) => { // הוספת מנוי
   if (!validDate(req.body.startDate)) throw new E('שיעור או תאריך לא תקינים');
   await tx(async x => {
     const cls = await getClass(req.body.classId, x); if (!cls) throw new E('שיעור או תאריך לא תקינים');
+    const cls2 = req.body.classId2 ? await getClass(req.body.classId2, x) : null;
+    if (req.body.classId2 && (!cls2 || cls2.id === cls.id)) throw new E('השיעור השני לא תקין');
     if (await one("SELECT 1 x FROM members WHERE name=$1 AND RIGHT(regexp_replace(COALESCE(phone,''),'\\D','','g'),9)=$2", [name, phoneKey(phone)], x)) throw new E('מנויה עם אותו שם וטלפון כבר קיימת', 409);
-    await addMember(x, { name, phone, source: 'admin', paid: 1 }, cls, req.body.startDate, n);
+    await addMember(x, { name, phone, source: 'admin', paid: 1 }, [{ cls, start: req.body.startDate }, ...(cls2 ? [{ cls: cls2, start: req.body.startDate }] : [])], n);
   });
   res.json({ ok: true });
 }));
@@ -288,9 +333,81 @@ app.post('/api/admin/members/:id/session', A, h(async (req, res) => {
   });
   res.json({ ok: true });
 }));
-app.post('/api/admin/cancel/:id', A, h(async (req, res) => { await q("UPDATE bookings SET status='cancelled' WHERE id=$1 AND status='booked'", [parseInt(req.params.id) || 0]); res.json({ ok: true }); }));
+app.post('/api/admin/cancel/:id', A, h(async (req, res) => {
+  await tx(async x => {
+    const b = await one("SELECT * FROM bookings WHERE id=$1 AND status='booked'", [parseInt(req.params.id) || 0], x);
+    if (b) { await q("UPDATE bookings SET status='cancelled' WHERE id=$1", [b.id], x); await promote(x, b.class_id, b.date); }
+  });
+  res.json({ ok: true });
+}));
 app.post('/api/admin/members/:id/paid', A, h(async (req, res) => { await q('UPDATE members SET paid=1-paid WHERE id=$1', [parseInt(req.params.id) || 0]); res.json({ ok: true }); }));
 app.delete('/api/admin/members/:id', A, h(async (req, res) => { await q('DELETE FROM members WHERE id=$1', [parseInt(req.params.id) || 0]); res.json({ ok: true }); }));
 
+app.post('/api/admin/members/:id/approve', A, h(async (req, res) => { // אישור הרשמה עצמית
+  await tx(async x => {
+    const id = parseInt(req.params.id) || 0;
+    await q("DELETE FROM bookings WHERE member_id=$1 AND status='pending' AND \"date\"<$2", [id, today()], x);
+    for (const b of await q("SELECT * FROM bookings WHERE member_id=$1 AND status='pending'", [id], x))
+      if (await booked(x, b.class_id, b.date) >= CAP) throw new E(`אי אפשר לאשר: אחד השיעורים מלא בתאריך ${b.date.split('-').reverse().join('/')}`, 409);
+    await q("UPDATE bookings SET status='booked' WHERE member_id=$1 AND status='pending'", [id], x);
+    await q('UPDATE members SET approved=1 WHERE id=$1', [id], x);
+  });
+  res.json({ ok: true });
+}));
+app.post('/api/admin/members/:id/reset', A, h(async (req, res) => { // המנויה תפעיל חשבון מחדש עם שם וטלפון
+  await q('UPDATE members SET username=NULL, pw=NULL WHERE id=$1', [parseInt(req.params.id) || 0]); res.json({ ok: true });
+}));
+app.post('/api/admin/members/:id/renew', A, h(async (req, res) => { // חידוש מנוי: עוד אימונים לכל שיעור קבוע
+  const n = Math.min(Math.max(parseInt(req.body.sessions) || SESSIONS, 1), 30);
+  await tx(async x => {
+    const m = await getMember(req.params.id, x); if (!m) throw new E('לא נמצאה', 404);
+    let end = m.sub_end;
+    for (const cid of [m.class_id, m.class2_id].filter(Boolean)) {
+      const cls = await getClass(cid, x), last = (await one("SELECT MAX(\"date\") d FROM bookings WHERE member_id=$1 AND class_id=$2 AND kind='regular'", [m.id, cid], x)).d;
+      const dates = sessionDates(cls, last ? addDays(last, 1) : futureStart(cls), n);
+      for (const d of dates) if (d >= today() && await booked(x, cid, d) >= CAP) throw new E(`החוג מלא בתאריך ${d.split('-').reverse().join('/')}`, 409);
+      for (const d of dates) await insB(x, m.id, cid, d, epoch(d, cls.time), 'regular');
+      if (dates[n - 1] > end) end = dates[n - 1];
+    }
+    await q('UPDATE members SET sub_end=$1, paid=0 WHERE id=$2', [end, m.id], x);
+  });
+  res.json({ ok: true });
+}));
+app.get('/api/admin/week', A, h(async (req, res) => { // לוח שבועי (ראשון עד שבת)
+  let start = String(req.query.start || ''); if (!validDate(start)) start = today();
+  start = addDays(start, -wd(start)); const end = addDays(start, 6);
+  const rows = await q("SELECT b.id,b.class_id,b.\"date\",b.kind,b.attended,m.name FROM bookings b JOIN members m ON m.id=b.member_id WHERE b.status='booked' AND b.\"date\">=$1 AND b.\"date\"<=$2 ORDER BY m.name", [start, end]);
+  const closed = new Set((await q('SELECT class_id,"date" FROM closures WHERE "date">=$1 AND "date"<=$2', [start, end])).map(r => r.class_id + '|' + r.date));
+  const wl = await q('SELECT class_id,"date",COUNT(*) n FROM waitlist WHERE "date">=$1 AND "date"<=$2 GROUP BY class_id,"date"', [start, end]);
+  const sessions = [];
+  for (const c of await q(CLS)) { const d = sessionDates(c, start, 1)[0];
+    sessions.push({ classId: c.id, date: d, time: c.time, type: c.type, starts_at: epoch(d, c.time), closed: closed.has(c.id + '|' + d), waiting: (wl.find(w => w.class_id === c.id && w.date === d) || {}).n || 0,
+      people: rows.filter(r => r.class_id === c.id && r.date === d).map(r => ({ id: r.id, name: r.name, kind: r.kind, attended: r.attended })) }); }
+  res.json({ start, end, sessions: sessions.sort((a, b) => a.starts_at - b.starts_at) });
+}));
+app.post('/api/admin/close', A, h(async (req, res) => { // ביטול אימון על ידי הסטודיו: כל הרשומות מקבלות זכות השלמה
+  const cls = await getClass(req.body.classId), date = req.body.date;
+  if (!cls || !validDate(date) || wd(date) !== cls.weekday) throw new E('השיעור לא קיים');
+  await tx(async x => {
+    await q('INSERT INTO closures(class_id,"date") VALUES($1,$2) ON CONFLICT DO NOTHING', [cls.id, date], x);
+    await q("UPDATE bookings SET status='cancelled' WHERE class_id=$1 AND \"date\"=$2 AND status='booked'", [cls.id, date], x);
+    await q('DELETE FROM waitlist WHERE class_id=$1 AND "date"=$2', [cls.id, date], x);
+  });
+  res.json({ ok: true });
+}));
+app.post('/api/admin/reopen', A, h(async (req, res) => { await q('DELETE FROM closures WHERE class_id=$1 AND "date"=$2', [parseInt(req.body.classId) || 0, String(req.body.date)]); res.json({ ok: true }); }));
+app.post('/api/admin/attendance', A, h(async (req, res) => {
+  await q('UPDATE bookings SET attended=$1 WHERE id=$2', [req.body.attended ? 1 : null, parseInt(req.body.id) || 0]); res.json({ ok: true });
+}));
+app.get('/api/admin/export.csv', A, h(async (req, res) => {
+  const ms = await q(MSEL + ' ORDER BY m.name'), bks = await q('SELECT id,member_id,starts_at,status,kind FROM bookings');
+  const D = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+  const cell = v => { v = String(v ?? ''); if (/^[=@]|^[+\-](?!\d)/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const rows = [['שם','טלפון','שיעור ראשון','שיעור שני','תחילת מנוי','סוף מנוי','אימונים שנותרו','בוצעו','להשלמה','שולם','סטטוס']];
+  for (const m of ms) { const d = memberData(m, bks.filter(b => b.member_id === m.id));
+    rows.push([m.name, m.phone, D[m.weekday] + ' ' + m.time, m.weekday2 != null ? D[m.weekday2] + ' ' + m.time2 : '', m.sub_start, m.sub_end, d.remaining, d.done, d.credits, m.paid ? 'שולם' : 'לא שולם', m.approved === 0 ? 'ממתינה לאישור' : 'פעילה']); }
+  res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="members.csv"' });
+  res.send('\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n'));
+}));
 app.get('/healthz', (req, res) => res.send('ok'));
 init().then(() => app.listen(process.env.PORT || 3000, () => console.log('running'))).catch(e => { console.error('DB init failed:', e.message); process.exit(1); });
