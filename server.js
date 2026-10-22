@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS bookings(id SERIAL PRIMARY KEY, member_id INT NOT NUL
   "date" TEXT NOT NULL, starts_at BIGINT NOT NULL, kind TEXT NOT NULL DEFAULT 'regular', status TEXT NOT NULL DEFAULT 'booked');
 CREATE INDEX IF NOT EXISTS b_cd ON bookings(class_id,"date"); CREATE INDEX IF NOT EXISTS b_m ON bookings(member_id);
 CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);`);
+  if (process.env.RESET_ADMIN === 'yes') await q("DELETE FROM meta WHERE k='admin_pw'"); // חזרה לסיסמה הזמנית אם נשכחה
   if (!await one("SELECT 1 x FROM meta WHERE k='seed1'")) { // השיעורים הקיימים בסטודיו – נטענים פעם אחת בלבד
     for (const [w, t] of [[1,'10:00'],[1,'20:00'],[1,'21:00'],[3,'10:00'],[3,'19:00'],[3,'20:00'],[3,'21:00']])
       await q('INSERT INTO classes(weekday,"time") VALUES($1,$2) ON CONFLICT DO NOTHING', [w, t]);
@@ -45,12 +46,9 @@ class E extends Error { constructor(m, s = 400) { super(m); this.s = s; } }
 const h = fn => async (req, res) => { try { await fn(req, res); } catch (e) {
   const dup = e.code === '23505', fk = e.code === '23503';
   if (!e.s && !dup && !fk) console.error(e);
-  res.status(e.s || (dup ? 409 : fk ? 409 : 500)).json({ error: e.s ? e.message : dup ? 'שם המשתמש, השם או תעודת הזהות כבר קיימים במערכת' : fk ? 'אי אפשר למחוק פריט שמשתמשים בו' : 'שגיאה בשרת' }); } };
+  res.status(e.s || (dup ? 409 : fk ? 409 : 500)).json({ error: e.s ? e.message : dup ? 'שם המשתמש כבר קיים במערכת, נא לבחור שם אחר' : fk ? 'אי אפשר למחוק פריט שמשתמשים בו' : 'שגיאה בשרת' }); } };
 const normName = s => String(s || '').trim().replace(/\s+/g, ' ');
-const normId = s => String(s || '').replace(/\D/g, '').padStart(9, '0');
-const idHash = id => crypto.createHmac('sha256', SECRET + '|id').update(normId(id)).digest('hex');
-const validId = id => { const d = normId(id); if (d.length !== 9) return false; let s = 0;
-  for (let i = 0; i < 9; i++) { let n = +d[i] * (i % 2 ? 2 : 1); if (n > 9) n -= 9; s += n; } return s % 10 === 0; };
+const phoneKey = p => String(p || '').replace(/\D/g, '').slice(-9); // השוואת טלפון בלי קידומת ומקפים
 const normUser = u => String(u || '').trim().toLowerCase();
 const checkCreds = (u, p) => { if (!/^[a-z0-9_.\-א-ת]{3,30}$/.test(u)) throw new E('שם משתמש: 3–30 תווים (אותיות, ספרות, נקודה, מקף או קו תחתון)');
   if (String(p || '').length < 6 || p.length > 100) throw new E('הסיסמה חייבת להכיל לפחות 6 תווים'); };
@@ -90,7 +88,7 @@ async function addMember(x, f, cls, startDate, n) { // בתוך tx
 }
 function memberData(m, bk) {
   const now = Date.now();
-  bk = bk.map(b => ({ id: b.id, starts_at: b.starts_at, status: b.status, kind: b.kind, canCancel: b.status === 'booked' && b.starts_at - now >= CANCEL_H * 3600e3 }));
+  bk = bk.map(b => ({ id: b.id, starts_at: b.starts_at, status: b.status, kind: b.kind, class_id: b.class_id, date: b.date, canCancel: b.status === 'booked' && b.starts_at - now >= CANCEL_H * 3600e3 }));
   const cancelled = bk.filter(b => b.kind === 'regular' && b.status === 'cancelled').length;
   const usedMk = bk.filter(b => b.kind === 'makeup' && b.status !== 'cancelled').length;
   return { id: m.id, name: m.name, phone: m.phone, username: m.username, source: m.source, paid: !!m.paid, weekday: m.weekday, time: m.time, type: m.type,
@@ -100,7 +98,7 @@ function memberData(m, bk) {
     credits: Math.max(0, cancelled - usedMk),
     next: (bk.find(b => b.status === 'booked' && b.starts_at > now) || {}).starts_at || null, bookings: bk };
 }
-const myBookings = (id, x) => q('SELECT id,starts_at,status,kind FROM bookings WHERE member_id=$1 ORDER BY starts_at', [id], x);
+const myBookings = (id, x) => q('SELECT id,starts_at,status,kind,class_id,"date" FROM bookings WHERE member_id=$1 ORDER BY starts_at', [id], x);
 async function bookExtra(x, m, cls, date) { // שיעור השלמה (בתוך tx)
   if (!cls || !validDate(date) || wd(date) !== cls.weekday) throw new E('השיעור לא קיים');
   if (epoch(date, cls.time) < Date.now() + 3600e3) throw new E('אי אפשר להירשם לשיעור שמתחיל בקרוב או שכבר עבר');
@@ -121,8 +119,9 @@ app.use(cookieParser());
 app.use((req, res, next) => { res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }); if (req.path.startsWith('/api')) res.set('Cache-Control', 'no-store'); next(); });
 app.use(express.static('public', { maxAge: '1h' }));
 const setSession = (res, p) => res.cookie('s', jwt.sign(p, SECRET, { expiresIn: '12h' }), { httpOnly: true, sameSite: 'strict', secure: PROD, maxAge: 12 * 3600e3 });
-const auth = role => (req, res, next) => { try { const p = jwt.verify(req.cookies.s, SECRET); if (p.role !== role) throw 0; req.user = p; next(); }
-  catch { res.status(401).json({ error: 'נדרשת התחברות' }); } };
+const auth = (role, allowMust) => (req, res, next) => { try { const p = jwt.verify(req.cookies.s, SECRET); if (p.role !== role) throw 0;
+  if (p.must && !allowMust) return res.status(403).json({ error: 'יש לבחור סיסמה חדשה', must: true });
+  req.user = p; next(); } catch { res.status(401).json({ error: 'נדרשת התחברות' }); } };
 
 // --- ציבורי ---
 app.get('/api/classes', h(async (req, res) => {
@@ -148,8 +147,9 @@ app.post('/api/register', h(async (req, res) => {
 app.post('/api/activate', h(async (req, res) => { // מנויה קיימת שהמנהלת הוסיפה בוחרת שם משתמש וסיסמה
   guard(req);
   const username = normUser(req.body.username); checkCreds(username, req.body.password);
-  const m = await one('SELECT * FROM members WHERE idh=$1', [idHash(req.body.id)]);
-  if (!m || m.username || normName(m.name) !== normName(req.body.name)) { strike(req); throw new E('לא נמצאה מנויה שממתינה להפעלה עם הפרטים האלה', 401); }
+  const pk = phoneKey(req.body.phone);
+  const m = pk.length === 9 ? await one("SELECT * FROM members WHERE username IS NULL AND RIGHT(regexp_replace(COALESCE(phone,''),'\\D','','g'),9)=$1 AND name=$2", [pk, normName(req.body.name)]) : null;
+  if (!m) { strike(req); throw new E('לא נמצאה מנויה שממתינה להפעלה עם הפרטים האלה', 401); }
   await q('UPDATE members SET username=$1, pw=$2 WHERE id=$3', [username, hashPw(req.body.password), m.id]);
   setSession(res, { role: 'member', id: m.id }); res.json({ ok: true });
 }));
@@ -159,10 +159,21 @@ app.post('/api/login', h(async (req, res) => {
   if (!m || !checkPw(req.body.password, m.pw)) { strike(req); throw new E('שם המשתמש או הסיסמה שגויים', 401); }
   setSession(res, { role: 'member', id: m.id }); res.json({ ok: true });
 }));
-app.post('/api/admin/login', h(async (req, res) => {
+const sameStr = (x, y) => { const a = Buffer.from(String(x || '')), b = Buffer.from(String(y)); return a.length === b.length && crypto.timingSafeEqual(a, b); };
+const adminStored = () => one("SELECT v FROM meta WHERE k='admin_pw'");
+app.post('/api/admin/login', h(async (req, res) => { // סיסמה זמנית (ADMIN_PASSWORD) עד שהמנהלת בוחרת סיסמה משלה
   guard(req);
-  const a = Buffer.from(String(req.body.password || '')), b = Buffer.from(ADMIN_PASSWORD);
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) { strike(req); throw new E('סיסמה שגויה', 401); }
+  const st = await adminStored(), pw = req.body.password;
+  const ok = st ? checkPw(pw, st.v) : sameStr(pw, ADMIN_PASSWORD);
+  if (!ok) { strike(req); throw new E('סיסמה שגויה', 401); }
+  const must = !st; setSession(res, { role: 'admin', must }); res.json({ ok: true, must });
+}));
+app.post('/api/admin/password', auth('admin', true), h(async (req, res) => {
+  const np = String(req.body.password || ''), st = await adminStored();
+  if (!req.user.must && (!st || !checkPw(req.body.current, st.v))) throw new E('הסיסמה הנוכחית שגויה', 401);
+  if (np.length < 8 || np.length > 100) throw new E('הסיסמה החדשה חייבת להכיל לפחות 8 תווים');
+  if (sameStr(np, ADMIN_PASSWORD) || /^(1234|12345678|password)$/i.test(np)) throw new E('הסיסמה קלה מדי, נא לבחור סיסמה אחרת');
+  await q("INSERT INTO meta(k,v) VALUES('admin_pw',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v", [hashPw(np)]);
   setSession(res, { role: 'admin' }); res.json({ ok: true });
 }));
 app.post('/api/logout', (req, res) => { res.clearCookie('s'); res.json({ ok: true }); });
@@ -170,13 +181,29 @@ app.post('/api/logout', (req, res) => { res.clearCookie('s'); res.json({ ok: tru
 // --- משתתפת ---
 app.get('/api/me', auth('member'), h(async (req, res) => {
   const m = await getMember(req.user.id); if (!m) return res.status(401).json({ error: 'נדרשת התחברות' });
-  res.json({ ...memberData(m, await myBookings(m.id)), cancelHours: CANCEL_H });
+  const d = memberData(m, await myBookings(m.id)), cnt = await counts();
+  d.bookings.forEach(b => { b.canRestore = b.status === 'cancelled' && b.starts_at > Date.now() + 3600e3 && d.credits >= 1 && cnt(b.class_id + '|' + b.date) < CAP; });
+  res.json({ ...d, cancelHours: CANCEL_H });
 }));
 app.post('/api/cancel/:id', auth('member'), h(async (req, res) => {
   const b = await one('SELECT * FROM bookings WHERE id=$1 AND member_id=$2', [parseInt(req.params.id) || 0, req.user.id]);
   if (!b || b.status !== 'booked') throw new E('השיעור לא נמצא', 404);
   if (b.starts_at - Date.now() < CANCEL_H * 3600e3) throw new E(`אפשר לבטל עד ${CANCEL_H} שעות לפני השיעור`);
-  await q("UPDATE bookings SET status='cancelled' WHERE id=$1", [b.id]); res.json({ ok: true });
+  await q("UPDATE bookings SET status='cancelled' WHERE id=$1", [b.id]);
+  res.json({ ok: true, last: await booked(pool, b.class_id, b.date) === 0, starts_at: b.starts_at }); // last = היא האחרונה שביטלה באימון הזה
+}));
+app.post('/api/restore/:id', auth('member'), h(async (req, res) => { // הפעלה מחדש של שיעור שבוטל, אם יש מקום
+  await tx(async x => {
+    const m = await getMember(req.user.id, x);
+    const b = await one('SELECT * FROM bookings WHERE id=$1 AND member_id=$2', [parseInt(req.params.id) || 0, m.id], x);
+    if (!b || b.status !== 'cancelled') throw new E('השיעור לא נמצא', 404);
+    if (b.starts_at < Date.now() + 3600e3) throw new E('אי אפשר להפעיל מחדש שיעור שמתחיל בקרוב או שכבר עבר');
+    if (memberData(m, await myBookings(m.id, x)).credits < 1) throw new E('כבר בחרת שיעור השלמה במקום. כדי להפעיל מחדש את השיעור הזה, בטלי קודם את שיעור ההשלמה');
+    if (await booked(x, b.class_id, b.date) >= CAP) throw new E('השיעור כבר מלא, אפשר לבחור שיעור השלמה אחר', 409);
+    if (await one("SELECT 1 x FROM bookings WHERE member_id=$1 AND class_id=$2 AND \"date\"=$3 AND status='booked'", [m.id, b.class_id, b.date], x)) throw new E('את כבר רשומה לשיעור הזה', 409);
+    await q("UPDATE bookings SET status='booked' WHERE id=$1", [b.id], x);
+  });
+  res.json({ ok: true });
 }));
 app.get('/api/slots', auth('member'), h(async (req, res) => { // שיעורים פנויים להשלמה
   const m = await getMember(req.user.id), t = today(), last = addDays(t, 28), out = [], cnt = await counts();
@@ -241,11 +268,13 @@ app.post('/api/admin/members', A, h(async (req, res) => { // הוספת מנוי
   const name = normName(req.body.name);
   const n = Math.min(Math.max(parseInt(req.body.sessions) || SESSIONS, 1), 30);
   if (name.length < 2) throw new E('חסר שם');
-  if (!validId(req.body.idNumber)) throw new E('תעודת זהות לא תקינה');
+  const phone = String(req.body.phone || '').replace(/[^\d+\-]/g, '').slice(0, 20);
+  if (phoneKey(phone).length < 9) throw new E('נא להזין מספר טלפון תקין');
   if (!validDate(req.body.startDate)) throw new E('שיעור או תאריך לא תקינים');
   await tx(async x => {
     const cls = await getClass(req.body.classId, x); if (!cls) throw new E('שיעור או תאריך לא תקינים');
-    await addMember(x, { name, phone: req.body.phone, idh: idHash(req.body.idNumber), source: 'admin', paid: 1 }, cls, req.body.startDate, n);
+    if (await one("SELECT 1 x FROM members WHERE name=$1 AND RIGHT(regexp_replace(COALESCE(phone,''),'\\D','','g'),9)=$2", [name, phoneKey(phone)], x)) throw new E('מנויה עם אותו שם וטלפון כבר קיימת', 409);
+    await addMember(x, { name, phone, source: 'admin', paid: 1 }, cls, req.body.startDate, n);
   });
   res.json({ ok: true });
 }));

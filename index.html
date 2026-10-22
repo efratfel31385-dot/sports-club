@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Studio Rina – מערכת אימונים</title>
+<style>
+:root{--purple:#8a4f9e;--purple-d:#6f3d82;--orange:#f2a15f;--orange-d:#e48b42;--lav:#f0e9f8;--lav2:#e4d8f2;--peach:#fff0e3;--bg:#fcf9fd;--card:#ffffff;--text:#4a3a5c;--muted:#8b7d9c;--line:#efe7f6;--shadow:0 6px 24px rgba(138,79,158,.08)}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:linear-gradient(180deg,#f6effb 0%,#fdf3ea 100%) fixed;color:var(--text);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header{background:rgba(255,255,255,.75);backdrop-filter:blur(8px);padding:6px 20px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 14px rgba(138,79,158,.07)}
+header img{height:54px;mix-blend-mode:multiply}
+main{max-width:940px;margin:0 auto;padding:22px 16px}
+.hero{min-height:100vh;background:linear-gradient(rgba(255,255,255,.18),rgba(255,240,227,.28)),url(studio.jpg) center/cover;display:flex;align-items:center;justify-content:center;padding:20px}
+.hero .box{background:rgba(255,255,255,.88);backdrop-filter:blur(10px);color:var(--text);border-radius:26px;padding:24px;width:100%;max-width:440px;box-shadow:0 14px 44px rgba(138,79,158,.18)}
+.hero .box img{display:block;margin:0 auto 4px;height:110px;mix-blend-mode:multiply}
+.card{background:var(--card);border-radius:22px;padding:20px;margin-bottom:18px;box-shadow:var(--shadow)}
+h2{margin:0 0 14px;color:var(--purple);font-weight:600;font-size:1.25rem}
+label{display:block;margin:12px 0 5px;font-size:.88rem;color:var(--muted)}
+input,select{width:100%;padding:11px 14px;border:1.5px solid var(--lav2);border-radius:14px;font-size:1rem;background:#fff;color:var(--text);font-family:inherit}
+input:focus,select:focus{outline:none;border-color:var(--orange);box-shadow:0 0 0 3px rgba(242,161,95,.2)}
+button{background:linear-gradient(135deg,#f6b27a,var(--orange));color:#fff;border:0;border-radius:99px;padding:11px 22px;font-size:1rem;cursor:pointer;font-weight:600;font-family:inherit;transition:transform .15s,box-shadow .15s;box-shadow:0 3px 10px rgba(242,161,95,.3)}
+button:hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(242,161,95,.4)}
+button.sec{background:linear-gradient(135deg,#b484c6,var(--purple));box-shadow:0 3px 10px rgba(138,79,158,.25)}
+button.sec:hover{box-shadow:0 5px 14px rgba(138,79,158,.35)}
+button.ghost{background:transparent;color:var(--purple);border:1.5px solid var(--lav2);padding:6px 16px;box-shadow:none}
+button.ghost:hover{background:var(--lav);box-shadow:none}
+button.sm{padding:6px 14px;font-size:.84rem}
+button.grey{background:#e8e2ee;color:#7a6d8a;box-shadow:none}
+button:disabled{background:#ddd;box-shadow:none;cursor:not-allowed}
+.link{background:none;color:var(--purple);text-decoration:underline;font-weight:normal;padding:4px;width:100%;margin-top:6px;box-shadow:none}
+.link:hover{background:none;color:var(--orange-d);box-shadow:none;transform:none}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;background:var(--lav);padding:5px;border-radius:99px}
+.tabs button{flex:1;background:transparent;color:var(--purple);padding:8px 6px;font-size:.9rem;box-shadow:none}
+.tabs button.on{background:#fff;box-shadow:0 2px 8px rgba(138,79,158,.15)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.stat{background:linear-gradient(160deg,var(--lav),var(--peach));border-radius:18px;padding:16px 10px;text-align:center}
+.stat b{display:block;font-size:2rem;color:var(--purple);font-weight:600}
+.stat span{color:var(--muted);font-size:.88rem}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 8px;text-align:right;border-bottom:1px solid var(--line);font-size:.92rem;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:.84rem}
+.wrap{overflow-x:auto}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.row:last-child{border-bottom:0}
+.tag{padding:3px 11px;border-radius:99px;font-size:.78rem;background:var(--lav);color:var(--purple);margin-inline-start:6px;white-space:nowrap}
+.tag.x{background:var(--peach);color:var(--orange-d)}
+.err{color:#c4566b;min-height:1.2em;margin:8px 0 0;font-size:.9rem}
+.note{color:var(--muted);font-size:.88rem;line-height:1.5}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.grid2{grid-template-columns:1fr}}
+.slots{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px}
+.icons{display:flex;justify-content:center;gap:12px;margin:4px 0 8px}
+.icons svg{width:34px;height:34px}
+.quote{background:var(--peach);color:var(--purple);border-radius:16px;padding:10px 14px;text-align:center;font-size:.98rem;line-height:1.5;margin:6px 0 14px}
+.stat i{display:block;width:34px;height:34px;margin:0 auto 4px}
+.stat i svg{width:100%;height:100%}
+.modal{position:fixed;inset:0;background:rgba(74,58,92,.38);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.modal .mb{background:linear-gradient(180deg,#fff,var(--peach));border-radius:28px;padding:26px 22px;max-width:380px;width:100%;text-align:center;box-shadow:0 18px 50px rgba(138,79,158,.3)}
+.modal h3{color:var(--purple);margin:6px 0 8px;font-size:1.3rem;font-weight:600}
+.modal p{line-height:1.7;margin:0 0 16px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<header><img src="logo.png" alt="Studio Rina"><button class="ghost hide" id="logout">יציאה</button></header>
+<div id="app"></div>
+<script>
+const DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TZ='Asia/Jerusalem';
+const G='stroke="#8a4f9e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
+const ICON={
+ bottle:`<svg viewBox="0 0 48 48"><rect x="19" y="3" width="10" height="7" rx="2" fill="#f2a15f" ${G}/><path d="M20 10h8v4c4 3 6 5 6 9v17a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V23c0-4 2-6 6-9z" fill="#f1e9f8" ${G}/><path d="M15 29h18v11a3 3 0 0 1-3 3H18a3 3 0 0 1-3-3z" fill="#cfe8f5"/></svg>`,
+ dumbbell:`<svg viewBox="0 0 48 48"><g ${G}><rect x="3" y="17" width="7" height="14" rx="2" fill="#e4d8f2"/><rect x="10" y="12" width="7" height="24" rx="2" fill="#f2a15f"/><rect x="31" y="12" width="7" height="24" rx="2" fill="#f2a15f"/><rect x="38" y="17" width="7" height="14" rx="2" fill="#e4d8f2"/><path d="M17 24h14"/></g></svg>`,
+ mat:`<svg viewBox="0 0 48 48"><g ${G}><rect x="5" y="14" width="30" height="20" rx="3" fill="#e4d8f2"/><ellipse cx="36" cy="24" rx="7" ry="10" fill="#fde0c8"/><ellipse cx="36" cy="24" rx="2.5" ry="5" fill="#fff"/></g></svg>`,
+ ball:`<svg viewBox="0 0 48 48"><g ${G}><circle cx="24" cy="25" r="18" fill="#e4d8f2"/><path d="M10 18c8-6 20-6 28 0M10 32c8 6 20 6 28 0" fill="none"/></g><circle cx="17" cy="19" r="3" fill="#fff" opacity=".7"/></svg>`,
+ kettle:`<svg viewBox="0 0 48 48"><g ${G}><path d="M15 19v-4a9 9 0 0 1 18 0v4" fill="none"/><circle cx="24" cy="31" r="14" fill="#fde0c8"/></g><circle cx="19" cy="26" r="3" fill="#fff" opacity=".7"/></svg>`
+};
+const iconRow=()=>`<div class="icons">${['bottle','dumbbell','mat','ball','kettle'].map(k=>ICON[k]).join('')}</div>`;
+const QUOTES=['אושר להיות בכושר.','כל אימון הוא מתנה קטנה שאת נותנת לעצמך.','לא צריך להיות מושלמת, צריך רק להגיע.','הצעד הכי קשה הוא להתחיל, מכאן זה רק נהיה קל יותר.','היום קצת יותר טוב ממה שהייתי אתמול.','נשימה עמוקה, חיוך, ומתחילות.','התמדה חזקה יותר ממוטיבציה.','קטן וקבוע עדיף על גדול ונדיר.','תנועה היא הדרך להגיד תודה לגוף.','את חזקה ממה שאת חושבת.','כל שיעור מוסיף עוד אבן יסוד לבריאות שלך.','האנרגיה לכל היום מתחילה בתנועה אחת קטנה.','להקשיב לגוף, להתאמץ בעדינות, ולהמשיך.','מי ששותה מים ומתאמנת, מתחדשת כל יום.'];
+const quote=()=>QUOTES[Math.floor(Date.now()/864e5)%QUOTES.length];
+const fmt=ms=>new Date(ms).toLocaleString('he-IL',{timeZone:TZ,weekday:'long',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+const fmtD=d=>d?d.split('-').reverse().join('/'):'—';
+const lbl=c=>`יום ${DAYS[c.weekday]} ${c.time}${c.type?' · '+c.type:''}`;
+const fmtDay=d=>new Date(d+'T12:00:00Z').toLocaleDateString('he-IL',{timeZone:'UTC',weekday:'long',day:'numeric',month:'numeric'});
+async function api(p,method='GET',body){
+  const r=await fetch('/api'+p,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw Object.assign(new Error(j.error||'שגיאה'),{status:r.status,must:j.must});
+  return j;
+}
+$('#logout').onclick=async()=>{await api('/logout','POST');location.reload()};
+const setApp=h=>$('#app').innerHTML=h;
+const submit=(sel,errSel,fn)=>$(sel).onsubmit=async e=>{e.preventDefault();$(errSel).textContent='';try{await fn()}catch(x){$(errSel).textContent=x.message}};
+
+/* ---------- כניסה / הרשמה ---------- */
+async function authView(){
+  $('header').classList.add('hide');
+  $('#logout').classList.add('hide');
+  const cls=await api('/classes').catch(()=>[]);
+  const opts=cls.length?cls.map(c=>`<option value="${c.id}" ${c.free<1?'disabled':''}>${esc(lbl(c))} — ${c.free>0?`נותרו ${c.free} מקומות`:'מלא'}</option>`).join(''):'<option value="">אין שיעורים זמינים כרגע</option>';
+  setApp(`<div class="hero"><div class="box"><img src="logo.png" alt="Studio Rina">${iconRow()}<p class="quote">${esc(quote())}</p>
+  <div class="tabs"><button data-t="l" class="on">כניסה</button><button data-t="r">מנוי חדש</button><button data-t="a">הפעלת חשבון</button></div>
+  <form id="fl"><label>שם משתמש</label><input id="lu" autocomplete="username" required><label>סיסמה</label><input id="lp" type="password" autocomplete="current-password" required>
+   <p class="err" id="el"></p><button style="width:100%">כניסה</button></form>
+  <form id="fr" class="hide"><div class="grid2"><div><label>שם מלא</label><input id="rn" autocomplete="name" required></div><div><label>טלפון</label><input id="rph" type="tel" required></div>
+   <div><label>שם משתמש</label><input id="ru" autocomplete="username" required></div><div><label>סיסמה (6 תווים לפחות)</label><input id="rp" type="password" autocomplete="new-password" required></div></div>
+   <label>שיעור קבוע (פעם בשבוע)</label><select id="rc" required>${opts}</select>
+   <p class="note">מנוי ל-3 חודשים (12 אימונים) · 180 ₪ לחודש, 540 ₪ בסה"כ. התשלום מול המנהלת. הימים הפנויים משתנים לפי מספר המקומות.</p>
+   <p class="err" id="er"></p><button class="sec" style="width:100%">הרשמה</button></form>
+  <form id="fa" class="hide"><p class="note">מנויה שהמנהלת כבר הוסיפה? הזיני את השם והטלפון שמסרת למנהלת, ובחרי שם משתמש וסיסמה.</p>
+   <div class="grid2"><div><label>שם מלא (כפי שרשום אצל המנהלת)</label><input id="an" required></div><div><label>טלפון</label><input id="ai" type="tel" autocomplete="tel" required></div>
+   <div><label>שם משתמש חדש</label><input id="au" required></div><div><label>סיסמה חדשה</label><input id="ap" type="password" autocomplete="new-password" required></div></div>
+   <p class="err" id="ea"></p><button class="sec" style="width:100%">הפעלה</button></form>
+  <form id="fm" class="hide"><label>סיסמת מנהלת</label><input id="mp" type="password" required><p class="err" id="em"></p><button class="sec" style="width:100%">כניסה</button></form>
+  <button class="link" id="adm">כניסת מנהלת</button></div></div>`);
+  $$('.tabs button').forEach(b=>b.onclick=()=>{$$('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+    ['l','r','a'].forEach(k=>$('#f'+k).classList.toggle('hide',k!==b.dataset.t));$('#fm').classList.add('hide')});
+  $('#adm').onclick=()=>{['fl','fr','fa'].forEach(i=>$('#'+i).classList.add('hide'));$('#fm').classList.remove('hide')};
+  submit('#fl','#el',async()=>{await api('/login','POST',{username:$('#lu').value,password:$('#lp').value});start()});
+  submit('#fr','#er',async()=>{await api('/register','POST',{name:$('#rn').value,phone:$('#rph').value,username:$('#ru').value,password:$('#rp').value,classId:$('#rc').value});start()});
+  submit('#fa','#ea',async()=>{await api('/activate','POST',{name:$('#an').value,phone:$('#ai').value,username:$('#au').value,password:$('#ap').value});start()});
+  submit('#fm','#em',async()=>{await api('/admin/login','POST',{password:$('#mp').value});start()});
+}
+
+/* ---------- משתתפת ---------- */
+async function memberView(){
+  const [d,slots]=await Promise.all([api('/me'),api('/slots')]);
+  $('header').classList.remove('hide');$('#logout').classList.remove('hide');
+  const byDay={};slots.forEach(s=>(byDay[s.date]??=[]).push(s));
+  setApp(`<main><div class="card"><h2>שלום ${esc(d.name)}</h2>
+  <p class="quote">${esc(quote())}</p>
+  <div class="stats"><div class="stat"><i>${ICON.dumbbell}</i><b>${d.remaining}</b><span>אימונים שנותרו</span></div><div class="stat"><i>${ICON.bottle}</i><b>${d.done}</b><span>בוצעו</span></div>
+  <div class="stat"><i>${ICON.mat}</i><b>${d.credits}</b><span>שיעורים להשלמה</span></div>
+  <div class="stat"><i>${ICON.ball}</i><b style="font-size:1.15rem">יום ${DAYS[d.weekday]}<br>${esc(d.time)}${d.type?'<br>'+esc(d.type):''}</b><span>השיבוץ הקבוע</span></div></div>
+  <p class="note">המנוי עד ${fmtD(d.subEnd)}. ביטול אפשר עד ${d.cancelHours} שעות לפני השיעור, ואז אפשר להשלים אותו בכל יום אחר שיש בו מקום פנוי.</p></div>
+  <div class="card"><h2>השלמת שיעור</h2>${d.credits<1?'<p class="note">אין לך שיעורים להשלמה כרגע. אחרי ביטול שיעור תוכלי לבחור כאן מועד אחר.</p>':
+   !slots.length?'<p class="note">אין כרגע שיעורים עם מקום פנוי ב-4 השבועות הקרובים.</p>':
+   Object.keys(byDay).map(day=>`<b>${esc(fmtDay(day))}</b><div class="slots">${byDay[day].map(s=>`<button class="sm sec" data-c="${s.classId}" data-d="${s.date}">${esc(s.time)}${s.type?' · '+esc(s.type):''} · ${s.free} פנויים</button>`).join('')}</div>`).join('')}</div>
+  <div class="card"><h2>האימונים שלי</h2><p class="note">שיעור שבוטל אפשר להפעיל מחדש כל עוד יש בו מקום פנוי.</p>${d.bookings.map(b=>{const past=b.status==='booked'&&b.starts_at<Date.now();
+   return `<div class="row"><span>${esc(fmt(b.starts_at))}${b.kind==='makeup'?'<span class="tag">השלמה</span>':''}</span><span>${b.status==='cancelled'?'<span class="tag x">בוטל</span>':past?'<span class="tag">בוצע</span>':''}${b.canCancel?`<button class="sm" data-x="${b.id}">ביטול שיעור</button>`:''}${b.canRestore?`<button class="sm sec" data-r="${b.id}">הפעלה מחדש</button>`:''}</span></div>`}).join('')}</div></main>`);
+  $$('[data-x]').forEach(b=>b.onclick=async()=>{if(!confirm('לבטל את השיעור?'))return;try{const r=await api('/cancel/'+b.dataset.x,'POST');if(r.last)await showLast(r.starts_at)}catch(x){alert(x.message)}memberView()});
+  $$('[data-r]').forEach(b=>b.onclick=async()=>{try{await api('/restore/'+b.dataset.r,'POST')}catch(x){alert(x.message)}memberView()});
+  $$('[data-c]').forEach(b=>b.onclick=async()=>{if(!confirm('להירשם לשיעור ההשלמה?'))return;try{await api('/makeup','POST',{classId:+b.dataset.c,date:b.dataset.d})}catch(x){alert(x.message)}memberView()});
+}
+
+/* ---------- מנהלת ---------- */
+async function adminView(){
+  const [ms,sch,cls,types]=await Promise.all([api('/admin/members'),api('/admin/schedule'),api('/classes'),api('/admin/types')]);
+  $('header').classList.remove('hide');$('#logout').classList.remove('hide');
+  const today=new Date().toLocaleDateString('en-CA',{timeZone:TZ});
+  const clsOpts=cls.map(c=>`<option value="${c.id}">${esc(lbl(c))}</option>`).join('');
+  const typeOpts=(sel)=>'<option value="">ללא סוג</option>'+types.map(t=>`<option value="${t.id}" ${t.id==sel?'selected':''}>${esc(t.name)}</option>`).join('');
+  setApp(`<main><div class="card"><h2>המשתתפות (${ms.length})</h2><div class="wrap"><table>
+  <tr><th>שם</th><th>טלפון</th><th>שיבוץ</th><th>נותרו</th><th>בוצעו</th><th>להשלמה</th><th>סוף מנוי</th><th>סטטוס</th><th></th></tr>
+  ${ms.map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.phone||'—')}</td><td>${DAYS[m.weekday]} ${esc(m.time)}${m.type?'<br><span class="note">'+esc(m.type)+'</span>':''}</td><td><b style="color:var(--purple)">${m.remaining}</b></td><td>${m.done}</td><td>${m.credits}</td><td>${fmtD(m.subEnd)}</td>
+  <td>${m.source==='self'?'<span class="tag">נרשמה בעצמה</span>':''}${m.username?'':'<span class="tag x">ממתינה להפעלה</span>'}<span class="tag ${m.paid?'':'x'}">${m.paid?'שולם':'לא שולם'}</span></td>
+  <td><button class="sm sec" data-v="${m.id}">אימונים</button> <button class="sm" data-a="${m.id}">+השלמה</button> <button class="sm ghost" data-p="${m.id}">שולם/לא</button> <button class="sm grey" data-d="${m.id}">מחיקה</button></td></tr>`).join('')}
+  </table></div><div id="det"></div></div>
+  <div class="card"><h2>לוח שבועיים הקרובים (עד 6 בכל שיעור)</h2><div class="wrap"><table><tr><th>מועד</th><th>רשומות</th><th>שמות</th></tr>
+  ${sch.map(s=>`<tr><td>${esc(fmt(s.starts_at))}${s.type?' · '+esc(s.type):''}</td><td>${s.names.length}/6</td><td>${s.names.map(n=>esc(n.name)+(n.kind==='makeup'?' (השלמה)':'')).join(', ')||'—'}</td></tr>`).join('')}</table></div></div>
+  <div class="card"><h2>סוגי אימון</h2>
+  ${types.map(t=>`<div class="row"><span>${esc(t.name)}</span><button class="sm grey" data-td="${t.id}">מחיקה</button></div>`).join('')||'<p class="note">עוד לא הוגדרו סוגי אימון (למשל פילאטיס, יוגה, אירובי).</p>'}
+  <form id="ft" class="grid2"><div><label>שם סוג אימון</label><input id="tn" required></div><div><p class="err" id="et"></p><button>הוספת סוג</button></div></form></div>
+  <div class="card"><h2>שיעורים קבועים</h2>${cls.map(c=>`<div class="row"><span>יום ${DAYS[c.weekday]} ${esc(c.time)} · ${c.free} מקומות פנויים</span><span><select data-ct="${c.id}" style="width:auto">${typeOpts(c.typeId)}</select> <button class="sm grey" data-cd="${c.id}">מחיקה</button></span></div>`).join('')||'<p class="note">עוד לא הוגדרו שיעורים.</p>'}
+  <form id="fc" class="grid2"><div><label>יום</label><select id="cw">${DAYS.map((d,i)=>`<option value="${i}">${d}</option>`).join('')}</select></div><div><label>שעה</label><input id="ct" type="time" required></div>
+  <div><label>סוג אימון</label><select id="cy">${typeOpts()}</select></div><div><p class="err" id="ec"></p><button>הוספת שיעור</button></div></form></div>
+  <div class="card"><button class="ghost" id="cp">שינוי סיסמת מנהלת</button></div>
+  <div class="card"><h2>הוספת מנויה קיימת</h2><p class="note">לאחר ההוספה היא תיכנס בכתובת האתר דרך "הפעלת חשבון" עם השם והטלפון, ותבחר שם משתמש וסיסמה.</p>
+  <form id="af"><div class="grid2"><div><label>שם מלא</label><input id="an" required></div><div><label>טלפון</label><input id="ap" type="tel" required></div>
+  <div><label>שיעור קבוע</label><select id="ac" required>${clsOpts}</select></div>
+  <div><label>תאריך תחילת מנוי</label><input id="as" type="date" value="${today}" required></div><div><label>מספר אימונים במנוי</label><input id="aq" type="number" value="12" min="1" max="30"></div></div>
+  <p class="err" id="ae"></p><button>הוספה</button></form></div></main>`);
+  const by=id=>ms.find(m=>m.id==id);
+  $$('[data-v]').forEach(b=>b.onclick=()=>{const m=by(b.dataset.v);
+    $('#det').innerHTML=`<h2 style="margin-top:16px">${esc(m.name)}</h2>`+m.bookings.map(x=>`<div class="row"><span>${esc(fmt(x.starts_at))}${x.kind==='makeup'?'<span class="tag">השלמה</span>':''}</span><span>${x.status==='cancelled'?'<span class="tag x">בוטל</span>':x.starts_at<Date.now()?'<span class="tag">בוצע</span>':`<button class="sm" data-x="${x.id}">ביטול</button>`}</span></div>`).join('');
+    $$('[data-x]').forEach(c=>c.onclick=async()=>{await api('/admin/cancel/'+c.dataset.x,'POST');adminView()})});
+  $$('[data-a]').forEach(b=>b.onclick=async()=>{const date=prompt('תאריך שיעור ההשלמה (YYYY-MM-DD):');if(!date)return;const time=prompt('שעת השיעור (HH:MM):');if(!time)return;
+    try{await api(`/admin/members/${b.dataset.a}/session`,'POST',{date,time});adminView()}catch(x){alert(x.message)}});
+  $$('[data-p]').forEach(b=>b.onclick=async()=>{await api(`/admin/members/${b.dataset.p}/paid`,'POST');adminView()});
+  $$('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('למחוק את המשתתפת וכל האימונים שלה?'))return;await api('/admin/members/'+b.dataset.d,'DELETE');adminView()});
+  $$('[data-cd]').forEach(b=>b.onclick=async()=>{try{await api('/admin/classes/'+b.dataset.cd,'DELETE');adminView()}catch(x){alert(x.message)}});
+  submit('#fc','#ec',async()=>{await api('/admin/classes','POST',{weekday:+$('#cw').value,time:$('#ct').value,typeId:$('#cy').value||null});adminView()});
+  submit('#ft','#et',async()=>{await api('/admin/types','POST',{name:$('#tn').value});adminView()});
+  $$('[data-td]').forEach(b=>b.onclick=async()=>{if(!confirm('למחוק את סוג האימון? השיעורים יישארו ללא סוג.'))return;await api('/admin/types/'+b.dataset.td,'DELETE');adminView()});
+  $$('[data-ct]').forEach(sel=>sel.onchange=async()=>{try{await api(`/admin/classes/${sel.dataset.ct}/type`,'POST',{typeId:sel.value||null})}catch(x){alert(x.message)}adminView()});
+  $('#cp').onclick=()=>pwView(false);
+  submit('#af','#ae',async()=>{await api('/admin/members','POST',{name:$('#an').value,phone:$('#ap').value,classId:$('#ac').value,startDate:$('#as').value,sessions:$('#aq').value});adminView()});
+}
+
+function showLast(ms){return new Promise(res=>{
+  const day=t=>new Date(ms).toLocaleDateString('en-CA',{timeZone:TZ}),isToday=day()===new Date().toLocaleDateString('en-CA',{timeZone:TZ});
+  const text=isToday?'אין היום נשים באימון.':`אין נשים באימון של ${fmt(ms)}.`;
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="mb">${iconRow()}<h3>היי, את האחרונה שמבטלת 💜</h3><p>ולכן חשוב שתודיעי לרינה ש${esc(text)}</p><button class="sec" style="width:100%">הבנתי, אעדכן את רינה</button></div>`;
+  m.querySelector('button').onclick=()=>{m.remove();res()};document.body.appendChild(m);});}
+function pwView(forced){
+  $('header').classList.remove('hide');$('#logout').classList.remove('hide');
+  setApp(`<main><div class="card" style="max-width:460px;margin:20px auto"><h2>${forced?'בחירת סיסמה חדשה':'שינוי סיסמת מנהלת'}</h2>
+  ${forced?'<p class="note">נכנסת עם הסיסמה הזמנית. כדי להמשיך, בחרי סיסמה חדשה משלך (8 תווים לפחות).</p>':''}
+  <form id="fp">${forced?'':'<label>סיסמה נוכחית</label><input id="pc" type="password" autocomplete="current-password" required>'}
+  <label>סיסמה חדשה</label><input id="pn" type="password" autocomplete="new-password" required>
+  <label>אימות סיסמה חדשה</label><input id="pv" type="password" autocomplete="new-password" required>
+  <p class="err" id="ep"></p><button class="sec" style="width:100%">שמירה</button>${forced?'':'<button type="button" class="link" id="pb">חזרה</button>'}</form></div></main>`);
+  if(!forced)$('#pb').onclick=start;
+  submit('#fp','#ep',async()=>{if($('#pn').value!==$('#pv').value)throw new Error('הסיסמאות אינן זהות');
+    await api('/admin/password','POST',{current:forced?undefined:$('#pc').value,password:$('#pn').value});start()});
+}
+async function start(){
+  try{await memberView();return}catch(e){if(e.status!==401){alert(e.message);return}}
+  try{await adminView();return}catch(e){if(e.must){pwView(true);return}}
+  authView();
+}
+start();
+</script>
+</body>
+</html>
