@@ -40,7 +40,12 @@ ALTER TABLE members ADD COLUMN IF NOT EXISTS class2_id INT REFERENCES classes(id
 ALTER TABLE members ADD COLUMN IF NOT EXISTS approved INT NOT NULL DEFAULT 1;
 ALTER TABLE bookings ADD COLUMN IF NOT EXISTS attended INT;
 CREATE TABLE IF NOT EXISTS closures(class_id INT NOT NULL REFERENCES classes(id), "date" TEXT NOT NULL, PRIMARY KEY(class_id,"date"));
-CREATE TABLE IF NOT EXISTS waitlist(id SERIAL PRIMARY KEY, member_id INT NOT NULL REFERENCES members(id) ON DELETE CASCADE, class_id INT NOT NULL REFERENCES classes(id), "date" TEXT NOT NULL, UNIQUE(member_id,class_id,"date"));`);
+CREATE TABLE IF NOT EXISTS waitlist(id SERIAL PRIMARY KEY, member_id INT NOT NULL REFERENCES members(id) ON DELETE CASCADE, class_id INT NOT NULL REFERENCES classes(id), "date" TEXT NOT NULL, UNIQUE(member_id,class_id,"date"));
+ALTER TABLE members ADD COLUMN IF NOT EXISTS email TEXT;
+ALTER TABLE members ADD COLUMN IF NOT EXISTS remind_hours INT;
+CREATE TABLE IF NOT EXISTS notes(id SERIAL PRIMARY KEY, member_id INT NOT NULL REFERENCES members(id) ON DELETE CASCADE, "date" TEXT NOT NULL, "time" TEXT, text TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'reminder', done INT NOT NULL DEFAULT 0, created_at BIGINT NOT NULL);
+CREATE INDEX IF NOT EXISTS n_m ON notes(member_id);
+CREATE TABLE IF NOT EXISTS reminders_sent(booking_id INT PRIMARY KEY REFERENCES bookings(id) ON DELETE CASCADE, sent_at BIGINT NOT NULL);`);
   if (process.env.RESET_ADMIN === 'yes') await q("DELETE FROM meta WHERE k='admin_pw'"); // חזרה לסיסמה הזמנית אם נשכחה
   if (!await one("SELECT 1 x FROM meta WHERE k='seed1'")) { // השיעורים הקיימים בסטודיו – נטענים פעם אחת בלבד
     for (const [w, t] of [[1,'10:00'],[1,'20:00'],[1,'21:00'],[3,'10:00'],[3,'19:00'],[3,'20:00'],[3,'21:00']])
@@ -130,6 +135,35 @@ async function promote(x, classId, date) { // מקום התפנה: הראשונ�
   }
 }
 
+// ---------- מיילים ותזכורות ----------
+const MOCK = process.env.MAIL_MOCK === '1' && process.env.NODE_ENV !== 'production', outbox = []; // MOCK: לבדיקות בלבד, לא שולח באמת
+const MAIL_OK = () => MOCK || !!(process.env.BREVO_API_KEY && process.env.MAIL_FROM);
+async function sendMail(to, subject, html) { // Brevo דרך HTTPS (ב-Render החינמי פורטי SMTP חסומים)
+  if (MOCK) { outbox.push({ to, subject, html }); return; }
+  const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': process.env.BREVO_API_KEY, 'content-type': 'application/json' },
+    body: JSON.stringify({ sender: { name: process.env.MAIL_FROM_NAME || 'Studio Rina', email: process.env.MAIL_FROM }, to: [{ email: to }], subject, htmlContent: html }) });
+  if (!r.ok) throw new Error('mail ' + r.status + ' ' + (await r.text()).slice(0, 200));
+}
+const fmtIL = ms => new Date(ms).toLocaleString('he-IL', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+const escH = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const mailHtml = body => `<div dir="rtl" style="font-family:Arial,sans-serif;font-size:16px;color:#4a3a5c;max-width:480px">${body}<p style="color:#8b7d9c;font-size:13px">Studio Rina · אפשר לשנות או לבטל את התזכורות בהגדרות באתר.</p></div>`;
+let remindBusy = false;
+async function runReminders() { // שולח תזכורת פעם אחת לכל אימון, לפי מספר השעות שכל מתאמנת בחרה
+  if (!MAIL_OK() || remindBusy) return 0; remindBusy = true; let n = 0;
+  try {
+    const rows = await q(`SELECT b.id,b.starts_at,m.name,m.email,t.name AS type FROM bookings b JOIN members m ON m.id=b.member_id JOIN classes c ON c.id=b.class_id LEFT JOIN types t ON t.id=c.type_id
+      WHERE b.status='booked' AND m.email IS NOT NULL AND m.remind_hours IS NOT NULL AND b.starts_at>$1 AND b.starts_at<=$1+m.remind_hours::bigint*3600000
+      AND NOT EXISTS (SELECT 1 FROM reminders_sent r WHERE r.booking_id=b.id) ORDER BY b.starts_at LIMIT 40`, [Date.now()]);
+    for (const r of rows) {
+      if (!await one('INSERT INTO reminders_sent(booking_id,sent_at) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING booking_id', [r.id, Date.now()])) continue;
+      try { await sendMail(r.email, 'תזכורת לאימון', mailHtml(`<h2>היי ${escH(r.name)} 💜</h2><p>תזכורת: האימון שלך${r.type ? ' (' + escH(r.type) + ')' : ''} מתחיל <b>${escH(fmtIL(r.starts_at))}</b>.</p><p>להתראות באולם!</p>`)); n++; }
+      catch (e) { console.error('reminder failed:', e.message); await q('DELETE FROM reminders_sent WHERE booking_id=$1', [r.id]); }
+    }
+  } catch (e) { console.error('reminders:', e.message); } finally { remindBusy = false; }
+  return n;
+}
+const testSent = new Map();
+
 // ---------- app ----------
 const attempts = new Map();
 const limited = req => { const now = Date.now(), a = (attempts.get(req.ip) || []).filter(t => now - t < 15 * 60e3); attempts.set(req.ip, a); return a.length >= 10; };
@@ -209,6 +243,8 @@ app.get('/api/me', auth('member'), h(async (req, res) => {
   const d = memberData(m, await myBookings(m.id)), cnt = await counts();
   d.bookings.forEach(b => { b.canRestore = !b.closed && b.status === 'cancelled' && b.starts_at > Date.now() + 3600e3 && d.credits >= 1 && cnt(b.class_id + '|' + b.date) < CAP; });
   d.waitlist = (await q('SELECT w.id,w.class_id,w."date",c."time" FROM waitlist w JOIN classes c ON c.id=w.class_id WHERE w.member_id=$1 ORDER BY w."date"', [m.id])).map(w => ({ ...w, starts_at: epoch(w.date, w.time) }));
+  d.notes = await q('SELECT id,"date","time",text,kind,done FROM notes WHERE member_id=$1 AND "date">=$2 ORDER BY "date","time" NULLS FIRST,id', [m.id, addDays(today(), -14)]);
+  Object.assign(d, { email: m.email, remindHours: m.remind_hours, mailEnabled: MAIL_OK() });
   res.json({ ...d, cancelHours: CANCEL_H });
 }));
 app.post('/api/cancel/:id', auth('member'), h(async (req, res) => {
@@ -412,5 +448,38 @@ app.get('/api/admin/export.csv', A, h(async (req, res) => {
   res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="members.csv"' });
   res.send('\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n'));
 }));
+app.post('/api/notes', auth('member'), h(async (req, res) => { // פתק אישי בלוח: תזכורת או משימה
+  const text = String(req.body.text || '').trim().slice(0, 200), kind = req.body.kind === 'task' ? 'task' : 'reminder', date = req.body.date, time = req.body.time || null;
+  if (!text) throw new E('נא לכתוב טקסט'); if (!validDate(date)) throw new E('תאריך לא תקין'); if (time && !validTime(time)) throw new E('שעה לא תקינה');
+  if ((await one('SELECT COUNT(*) n FROM notes WHERE member_id=$1', [req.user.id])).n >= 300) throw new E('יש יותר מדי פתקים, נא למחוק ישנים');
+  await q('INSERT INTO notes(member_id,"date","time",text,kind,created_at) VALUES($1,$2,$3,$4,$5,$6)', [req.user.id, date, time, text, kind, Date.now()]); res.json({ ok: true });
+}));
+app.post('/api/notes/:id/toggle', auth('member'), h(async (req, res) => { await q('UPDATE notes SET done=1-done WHERE id=$1 AND member_id=$2', [parseInt(req.params.id) || 0, req.user.id]); res.json({ ok: true }); }));
+app.delete('/api/notes/:id', auth('member'), h(async (req, res) => { await q('DELETE FROM notes WHERE id=$1 AND member_id=$2', [parseInt(req.params.id) || 0, req.user.id]); res.json({ ok: true }); }));
+app.post('/api/settings', auth('member'), h(async (req, res) => { // מייל ושעות לפני האימון לתזכורת
+  const email = String(req.body.email || '').trim().toLowerCase(), hours = parseInt(req.body.hours) || null;
+  if (email && (email.length > 120 || !/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(email))) throw new E('כתובת המייל לא תקינה');
+  if (hours && ![1, 2, 3, 6, 12, 24].includes(hours)) throw new E('בחירה לא תקינה');
+  if (hours && !email) throw new E('כדי לקבל תזכורת צריך להזין כתובת מייל');
+  await q('UPDATE members SET email=$1, remind_hours=$2 WHERE id=$3', [email || null, email ? hours : null, req.user.id]); res.json({ ok: true });
+}));
+app.post('/api/settings/test', auth('member'), h(async (req, res) => {
+  if (!MAIL_OK()) throw new E('שליחת המיילים עדיין לא הופעלה באתר. נא לפנות למנהלת', 503);
+  const m = await getMember(req.user.id); if (!m.email) throw new E('נא לשמור קודם כתובת מייל');
+  const now = Date.now(), t = (testSent.get(m.id) || []).filter(x => now - x < 3600e3);
+  if (t.length >= 3) throw new E('נשלחו כמה מיילי בדיקה, נא לנסות שוב בעוד שעה', 429);
+  testSent.set(m.id, [...t, now]);
+  try { await sendMail(m.email, 'מייל בדיקה מהסטודיו', mailHtml(`<h2>היי ${escH(m.name)} 💜</h2><p>אם קיבלת את המייל הזה, התזכורות לאימונים יגיעו אלייך לכאן.</p>`)); }
+  catch (e) { console.error(e.message); throw new E('השליחה נכשלה. נא לבדוק את כתובת המייל ולנסות שוב', 502); }
+  res.json({ ok: true });
+}));
+app.get('/api/cron/remind', h(async (req, res) => { // כתובת לשירות תזמון חיצוני (מעירה גם את השרת החינמי)
+  if (!process.env.CRON_KEY || !sameStr(req.query.key, process.env.CRON_KEY)) throw new E('לא מורשה', 401);
+  res.json({ sent: await runReminders() });
+}));
+if (MOCK) { // לבדיקות אוטומטיות בלבד (לא פעיל בייצור)
+  app.get('/api/_test/outbox', (req, res) => res.json(outbox));
+  app.post('/api/_test/run-reminders', h(async (req, res) => res.json({ sent: await runReminders() })));
+}
 app.get('/healthz', (req, res) => res.send('ok'));
-init().then(() => app.listen(process.env.PORT || 3000, () => console.log('running'))).catch(e => { console.error('DB init failed:', e.message); process.exit(1); });
+init().then(() => app.listen(process.env.PORT || 3000, () => { console.log('running'); setInterval(() => runReminders().catch(() => {}), 5 * 60e3).unref(); })).catch(e => { console.error('DB init failed:', e.message); process.exit(1); });
