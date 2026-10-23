@@ -15,6 +15,8 @@ const CAP = 6, CANCEL_H = 12, SESSIONS = 12, TZ = 'Asia/Jerusalem';
 const local = /localhost|127\.0\.0\.1/.test(DB_URL);
 const pool = new Pool({ connectionString: DB_URL, max: 5, ssl: local || /sslmode=/.test(DB_URL) ? undefined : { rejectUnauthorized: false } });
 pool.on('error', e => console.error('pool', e.message));
+const SCHEMA = process.env.DB_SCHEMA; // לבדיקות אוטומטיות בלבד: סכמה נפרדת שלא נוגעת בנתונים האמיתיים
+if (SCHEMA) { if (!/^[a-z0-9_]+$/.test(SCHEMA)) throw new Error('DB_SCHEMA לא תקין'); pool.on('connect', c => c.query(`SET search_path TO ${SCHEMA}`)); }
 const q = (sql, p = [], x = pool) => x.query(sql, p).then(r => r.rows);
 const one = async (sql, p, x) => (await q(sql, p, x))[0];
 async function tx(fn) { // כל פעולת רישום רצה בנעילה אחת, כדי שלא יירשמו 7 לשיעור של 6
@@ -24,6 +26,7 @@ async function tx(fn) { // כל פעולת רישום רצה בנעילה אחת
 }
 
 async function init() {
+  if (SCHEMA) await pool.query(`CREATE SCHEMA IF NOT EXISTS ${SCHEMA}`);
   await pool.query(`
 CREATE TABLE IF NOT EXISTS types(id SERIAL PRIMARY KEY, name TEXT NOT NULL UNIQUE);
 CREATE TABLE IF NOT EXISTS classes(id SERIAL PRIMARY KEY, weekday INT NOT NULL, "time" TEXT NOT NULL, type_id INT REFERENCES types(id) ON DELETE SET NULL, UNIQUE(weekday,"time"));
@@ -95,7 +98,7 @@ async function addMember(x, f, list, n) { // list = [{cls,start}] – שיעור
 }
 function memberData(m, bk) {
   const now = Date.now();
-  bk = bk.map(b => ({ id: b.id, starts_at: b.starts_at, status: b.status, kind: b.kind, class_id: b.class_id, date: b.date, closed: !!b.closed, attended: b.attended, canCancel: b.status === 'booked' && b.starts_at - now >= CANCEL_H * 3600e3 }));
+  bk = bk.map(b => ({ id: b.id, starts_at: b.starts_at, status: b.status, kind: b.kind, class_id: b.class_id, date: b.date, closed: !!b.closed, attended: b.attended, type: b.type, canCancel: b.status === 'booked' && b.starts_at - now >= CANCEL_H * 3600e3 }));
   const cancelled = bk.filter(b => b.kind === 'regular' && b.status === 'cancelled').length;
   const usedMk = bk.filter(b => b.kind === 'makeup' && b.status !== 'cancelled').length;
   return { id: m.id, name: m.name, phone: m.phone, username: m.username, source: m.source, paid: !!m.paid, weekday: m.weekday, time: m.time, type: m.type, weekday2: m.weekday2, time2: m.time2, type2: m.type2, approved: m.approved !== 0,
@@ -105,7 +108,7 @@ function memberData(m, bk) {
     credits: Math.max(0, cancelled - usedMk),
     next: (bk.find(b => b.status === 'booked' && b.starts_at > now) || {}).starts_at || null, bookings: bk };
 }
-const myBookings = (id, x) => q('SELECT b.id,b.starts_at,b.status,b.kind,b.class_id,b."date",b.attended,(cl.class_id IS NOT NULL) AS closed FROM bookings b LEFT JOIN closures cl ON cl.class_id=b.class_id AND cl."date"=b."date" WHERE b.member_id=$1 ORDER BY b.starts_at', [id], x);
+const myBookings = (id, x) => q('SELECT b.id,b.starts_at,b.status,b.kind,b.class_id,b."date",b.attended,t.name AS type,(cl.class_id IS NOT NULL) AS closed FROM bookings b LEFT JOIN classes c ON c.id=b.class_id LEFT JOIN types t ON t.id=c.type_id LEFT JOIN closures cl ON cl.class_id=b.class_id AND cl."date"=b."date" WHERE b.member_id=$1 ORDER BY b.starts_at', [id], x);
 async function bookExtra(x, m, cls, date) { // שיעור השלמה (בתוך tx)
   if (!cls || !validDate(date) || wd(date) !== cls.weekday) throw new E('השיעור לא קיים');
   if (epoch(date, cls.time) < Date.now() + 3600e3) throw new E('אי אפשר להירשם לשיעור שמתחיל בקרוב או שכבר עבר');
