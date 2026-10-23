@@ -10,7 +10,7 @@
 body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:linear-gradient(180deg,#f6effb 0%,#fdf3ea 100%) fixed;color:var(--text);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 header{background:rgba(255,255,255,.75);backdrop-filter:blur(8px);padding:6px 20px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 14px rgba(138,79,158,.07)}
 header img{height:54px;mix-blend-mode:multiply}
-main{max-width:940px;margin:0 auto;padding:22px 16px}
+main{max-width:1040px;margin:0 auto;padding:22px 16px}
 .hero{min-height:100vh;background:linear-gradient(rgba(255,255,255,.18),rgba(255,240,227,.28)),url(studio.jpg) center/cover;display:flex;align-items:center;justify-content:center;padding:20px}
 .hero .box{background:rgba(255,255,255,.88);backdrop-filter:blur(10px);color:var(--text);border-radius:26px;padding:24px;width:100%;max-width:440px;box-shadow:0 14px 44px rgba(138,79,158,.18)}
 .hero .box img{display:block;margin:0 auto 4px;height:110px;mix-blend-mode:multiply}
@@ -67,6 +67,18 @@ th{color:var(--muted);font-weight:600;font-size:.84rem}
 .day{margin:14px 0;padding-top:10px;border-top:1px solid var(--line)}
 .sess{background:var(--lav);border-radius:16px;padding:10px 14px;margin:8px 0}
 .sess.closed{opacity:.75}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(128px,1fr));gap:8px;overflow-x:auto;padding-bottom:6px}
+.col{background:var(--lav);border-radius:16px;padding:8px;min-width:0}
+.col.today{box-shadow:0 0 0 2px var(--orange)}
+.ch{text-align:center;margin-bottom:6px;line-height:1.25}.ch b{display:block}.ch span{color:var(--muted);font-size:.85rem}
+.ev{background:#fff;border-radius:12px;padding:6px 8px;margin:6px 0;font-size:.88rem;border-inline-start:4px solid var(--purple)}
+.ev.off{opacity:.6;border-color:#bbb}.ev.wl{border-color:var(--orange)}
+.ev .sm{margin-top:4px;padding:3px 10px;font-size:.78rem}
+.nt{display:flex;align-items:center;gap:6px;background:var(--peach);border-radius:12px;padding:5px 8px;margin:6px 0;font-size:.85rem}
+.nt input{width:auto;padding:0}.nt .nx{flex:1;min-width:0;word-break:break-word}.nt.done .nx{text-decoration:line-through;opacity:.6}
+.nt .x{background:none;box-shadow:none;color:var(--muted);padding:0 4px;font-size:1.1rem}
+.add{width:100%;background:transparent;color:var(--purple);box-shadow:none;border:1px dashed var(--lav2);padding:5px;font-size:.82rem;margin-top:4px}
+.col .slots{margin:6px 0}.col .slots .sm{font-size:.74rem;padding:3px 8px}
 .hide{display:none!important}
 </style>
 </head>
@@ -149,9 +161,16 @@ async function memberView(){
   <p class="note">המנוי עד ${fmtD(d.subEnd)}. ביטול אפשר עד ${d.cancelHours} שעות לפני השיעור, ואז אפשר להשלים אותו בכל יום אחר שיש בו מקום פנוי.</p></div>
   <div class="card"><h2>לוח שבועי</h2><p class="note">${d.credits<1?'אין לך שיעורים להשלמה כרגע. אחרי ביטול שיעור יופיעו כאן שיעורים עם מקום פנוי שאפשר להירשם אליהם.':`יש לך ${d.credits} שיעורים להשלמה. לחצי על שיעור עם מקום פנוי כדי להירשם אליו.`}</p>
   <div class="row"><button class="sm ghost" id="mwp">שבוע קודם</button><b id="mwt"></b><button class="sm ghost" id="mwn">שבוע הבא</button></div><div id="mw"></div></div>
+  <div class="card"><h2>תזכורת במייל</h2>${d.mailEnabled?'':'<p class="note">שליחת המיילים עדיין לא הופעלה באתר. אפשר לשמור הגדרות, והתזכורות יתחילו כשהמנהלת תפעיל את השירות.</p>'}
+  <form id="fs" class="grid2"><div><label>כתובת מייל</label><input id="se" type="email" value="${esc(d.email||'')}" autocomplete="email"></div>
+  <div><label>לשלוח תזכורת לפני האימון</label><select id="sh"><option value="">ללא תזכורת</option>${[1,2,3,6,12,24].map(h=>`<option value="${h}" ${d.remindHours===h?'selected':''}>${h===1?'שעה':h===2?'שעתיים':h+' שעות'} לפני</option>`).join('')}</select></div>
+  <div><p class="err" id="es"></p><button class="sec">שמירה</button> <button type="button" class="ghost sm" id="st">שלחי לי מייל בדיקה</button></div></form>
+  <p class="note">לפני מייל בדיקה כדאי לשמור. אם המייל לא מגיע, כדאי לבדוק גם בתיקיית הספאם.</p></div>
   <div class="card"><h2>האימונים שלי</h2><p class="note">שיעור שבוטל אפשר להפעיל מחדש כל עוד יש בו מקום פנוי.</p>${(d.waitlist||[]).map(w=>`<div class="row"><span>${esc(fmt(w.starts_at))}<span class="tag x">ברשימת המתנה</span></span><button class="sm grey" data-wl="${w.id}">יציאה מהרשימה</button></div>`).join('')}${d.bookings.map(b=>{const past=b.status==='booked'&&b.starts_at<Date.now();
    return `<div class="row"><span>${esc(fmt(b.starts_at))}${b.kind==='makeup'?'<span class="tag">השלמה</span>':''}</span><span>${b.status==='cancelled'?`<span class="tag x">${b.closed?'בוטל על ידי הסטודיו':'בוטל'}</span>`:past?'<span class="tag">בוצע</span>':''}${b.canCancel?`<button class="sm" data-x="${b.id}">ביטול שיעור</button>`:''}${b.canRestore?`<button class="sm sec" data-r="${b.id}">הפעלה מחדש</button>`:''}</span></div>`}).join('')}</div></main>`);
   renderWeek(d,slots);
+  submit('#fs','#es',async()=>{await api('/settings','POST',{email:$('#se').value,hours:$('#sh').value});$('#es').style.color='var(--purple)';$('#es').textContent='נשמר ✓';setTimeout(()=>{$('#es').style.color=''},3000)});
+  $('#st').onclick=async()=>{try{await api('/settings/test','POST');alert('נשלח מייל בדיקה. אם הוא לא מגיע, כדאי לבדוק גם בתיקיית הספאם.')}catch(x){alert(x.message)}};
 }
 
 /* ---------- מנהלת ---------- */
@@ -229,15 +248,27 @@ function renderWeek(d,slots){
   const days=Array.from({length:7},(_,i)=>addD(mwStart,i));
   const dayOf=ms=>new Date(ms).toLocaleDateString('en-CA',{timeZone:TZ}),hm=ms=>new Date(ms).toLocaleTimeString('he-IL',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
   $('#mwt').textContent=fmtD(days[0])+' – '+fmtD(days[6]);
-  $('#mw').innerHTML=days.map(day=>{
-    const mine=d.bookings.filter(b=>dayOf(b.starts_at)===day&&b.status!=='pending'),open=d.credits>=1?slots.filter(s=>s.date===day):[],wl=(d.waitlist||[]).filter(w=>w.date===day);
-    const rows=mine.map(b=>{const past=b.status==='booked'&&b.starts_at<Date.now();
-      return `<div class="sess"><div class="row"><span><b>${esc(hm(b.starts_at))}</b>${b.type?' · '+esc(b.type):''}${b.kind==='makeup'?'<span class="tag">השלמה</span>':''}${b.status==='cancelled'?`<span class="tag x">${b.closed?'בוטל על ידי הסטודיו':'בוטל'}</span>`:past?'<span class="tag">בוצע</span>':''}</span><span>${b.canCancel?`<button class="sm" data-x="${b.id}">ביטול</button>`:''}${b.canRestore?`<button class="sm sec" data-r="${b.id}">הפעלה מחדש</button>`:''}</span></div></div>`}).join('')
-      +wl.map(w=>`<div class="sess"><div class="row"><span><b>${esc(hm(w.starts_at))}</b><span class="tag x">ברשימת המתנה</span></span><button class="sm grey" data-wl="${w.id}">יציאה</button></div></div>`).join('')
-      +(open.length?`<div class="slots">${open.map(slotBtn).join('')}</div>`:'');
-    return `<div class="day${day===today?' today':''}"><b>${esc(fmtDay(day))}</b>${rows||'<div class="note">אין אימון</div>'}</div>`}).join('');
+  $('#mw').innerHTML='<div class="cal">'+days.map(day=>{
+    const ev=[];
+    d.bookings.filter(b=>dayOf(b.starts_at)===day&&b.status!=='pending').forEach(b=>{const past=b.status==='booked'&&b.starts_at<Date.now();
+      ev.push([hm(b.starts_at),`<div class="ev${b.status==='cancelled'?' off':''}"><b>${esc(hm(b.starts_at))}</b>${b.type?' '+esc(b.type):''}<div>${b.kind==='makeup'?'<span class="tag">השלמה</span>':''}${b.status==='cancelled'?`<span class="tag x">${b.closed?'בוטל ע״י הסטודיו':'בוטל'}</span>`:past?'<span class="tag">בוצע</span>':''}</div>${b.canCancel?`<button class="sm" data-x="${b.id}">ביטול</button>`:''}${b.canRestore?`<button class="sm sec" data-r="${b.id}">הפעלה מחדש</button>`:''}</div>`])});
+    (d.waitlist||[]).filter(w=>w.date===day).forEach(w=>ev.push([hm(w.starts_at),`<div class="ev wl"><b>${esc(hm(w.starts_at))}</b> <span class="tag x">ברשימת המתנה</span><button class="sm grey" data-wl="${w.id}">יציאה</button></div>`]));
+    (d.notes||[]).filter(n=>n.date===day).forEach(n=>ev.push([n.time||'00:00',`<div class="nt ${n.kind}${n.done?' done':''}">${n.kind==='task'?`<input type="checkbox" data-nt="${n.id}" ${n.done?'checked':''}>`:'<span>🔔</span>'}<span class="nx">${n.time?`<b>${esc(n.time)}</b> `:''}${esc(n.text)}</span><button class="x" data-nd="${n.id}" title="מחיקה">×</button></div>`]));
+    const open=d.credits>=1?slots.filter(s=>s.date===day):[];
+    return `<div class="col${day===today?' today':''}"><div class="ch"><b>${esc(new Date(day+'T12:00:00Z').toLocaleDateString('he-IL',{timeZone:'UTC',weekday:'long'}))}</b><span>${day.slice(8)}.${day.slice(5,7)}</span></div>${ev.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).map(e=>e[1]).join('')}${open.length?`<div class="slots">${open.map(slotBtn).join('')}</div>`:''}<button class="add" data-na="${day}">+ הוספה</button></div>`}).join('')+'</div>';
   $('#mwp').onclick=()=>{mwStart=addD(mwStart,-7);renderWeek()};$('#mwn').onclick=()=>{mwStart=addD(mwStart,7);renderWeek()};
+  $$('[data-na]').forEach(b=>b.onclick=()=>noteModal(b.dataset.na));
+  $$('[data-nt]').forEach(c=>c.onchange=async()=>{await api('/notes/'+c.dataset.nt+'/toggle','POST');memberView()});
+  $$('[data-nd]').forEach(b=>b.onclick=async()=>{await api('/notes/'+b.dataset.nd,'DELETE');memberView()});
   bindMember();
+}
+function noteModal(date){
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<form class="mb" style="text-align:right"><h3>${esc(fmtDay(date))}</h3><label>מה להוסיף?</label><input id="nn" maxlength="200" required>
+  <div class="grid2"><div><label>שעה (אופציונלי)</label><input id="ntm" type="time"></div><div><label>סוג</label><select id="nk"><option value="reminder">תזכורת 🔔</option><option value="task">משימה ☑</option></select></div></div>
+  <p class="err" id="ne"></p><button class="sec" style="width:100%">שמירה</button><button type="button" class="link" id="nc">ביטול</button></form>`;
+  document.body.appendChild(m);$('#nn').focus();$('#nc').onclick=()=>m.remove();
+  m.querySelector('form').onsubmit=async e=>{e.preventDefault();try{await api('/notes','POST',{date,time:$('#ntm').value||null,text:$('#nn').value,kind:$('#nk').value});m.remove();memberView()}catch(x){$('#ne').textContent=x.message}};
 }
 function pendingView(){
   setApp(`<main><div class="card" style="max-width:460px;margin:20px auto;text-align:center">${iconRow()}<h2>תודה שנרשמת 💜</h2>
