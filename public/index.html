@@ -105,7 +105,7 @@ const fmt=ms=>new Date(ms).toLocaleString('he-IL',{timeZone:TZ,weekday:'long',da
 const fmtD=d=>d?d.split('-').reverse().join('/'):'—';
 const lbl=c=>`יום ${DAYS[c.weekday]} ${c.time}${c.type?' · '+c.type:''}`;
 const addD=(d,n)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
-let wkStart='';
+let wkStart='',flt='all';
 const fmtDay=d=>new Date(d+'T12:00:00Z').toLocaleDateString('he-IL',{timeZone:'UTC',weekday:'long',day:'numeric',month:'numeric'});
 async function api(p,method='GET',body){
   const r=await fetch('/api'+p,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
@@ -175,18 +175,21 @@ async function memberView(){
 
 /* ---------- מנהלת ---------- */
 async function adminView(){
-  const [ms,cls,types]=await Promise.all([api('/admin/members'),api('/classes'),api('/admin/types')]);
+  const [ms,cls,types,pay]=await Promise.all([api('/admin/members'),api('/classes'),api('/admin/types'),api('/admin/payments')]);
   $('header').classList.remove('hide');$('#logout').classList.remove('hide');
   const today=new Date().toLocaleDateString('en-CA',{timeZone:TZ});
-  const pend=ms.filter(m=>!m.approved).length,soon=ms.filter(m=>m.approved&&m.subEnd&&m.subEnd<=addD(today,14)).length;
+  const isSoon=m=>m.approved&&m.subEnd&&m.subEnd<=addD(today,14),pend=ms.filter(m=>!m.approved).length,soon=ms.filter(isSoon).length,unpaid=ms.filter(m=>m.approved&&!m.paid).length,active=ms.filter(m=>m.approved&&m.remaining>0).length;
+  const shown=ms.filter(m=>flt==='unpaid'?(m.approved&&!m.paid):flt==='soon'?isSoon(m):flt==='pending'?!m.approved:true);
+  const nis=n=>'₪'+Number(n).toLocaleString('he-IL');
   const clsOpts=cls.map(c=>`<option value="${c.id}">${esc(lbl(c))}</option>`).join('');
   const typeOpts=(sel)=>'<option value="">ללא סוג</option>'+types.map(t=>`<option value="${t.id}" ${t.id==sel?'selected':''}>${esc(t.name)}</option>`).join('');
-  setApp(`<main>${pend||soon?`<div class="card"><p class="note" style="margin:0">${pend?`<b>${pend}</b> הרשמות ממתינות לאישור. `:''}${soon?`<b>${soon}</b> מנויים מסתיימים בקרוב.`:''}</p></div>`:''}<div class="card"><h2>המשתתפות (${ms.length}) <button class="sm ghost" id="ex">ייצוא לאקסל</button></h2><div class="wrap"><table>
+  setApp(`<main><div class="card"><h2>סיכום</h2><div class="stats"><div class="stat"><b>${active}</b><span>מנויות פעילות</span></div><div class="stat"><b>${unpaid}</b><span>לא שילמו</span></div><div class="stat"><b>${soon}</b><span>מסתיימות בקרוב</span></div><div class="stat"><b style="font-size:1.6rem">${nis(pay.thisMonth)}</b><span>הכנסות החודש</span></div></div>
+  <p class="note">חודש שעבר ${nis(pay.lastMonth)} · מתחילת השנה ${nis(pay.year)}${pend?` · <b>${pend}</b> הרשמות ממתינות לאישור`:''}. ההכנסות כוללות רק תשלומים שנרשמו דרך הכפתור "רישום תשלום".</p></div><div class="card"><h2>המשתתפות (${ms.length}) <button class="sm ghost" id="ex">ייצוא לאקסל</button></h2><div class="tabs">${[['all','הכול'],['unpaid','לא שילמו'],['soon','מסתיימות בקרוב'],['pending','ממתינות לאישור']].map(([k,t])=>`<button data-f="${k}" class="${flt===k?'on':''}">${t}</button>`).join('')}</div><div class="wrap"><table>
   <tr><th>שם</th><th>טלפון</th><th>שיבוץ</th><th>נותרו</th><th>בוצעו</th><th>להשלמה</th><th>סוף מנוי</th><th>סטטוס</th><th></th></tr>
-  ${ms.slice().sort((a,b)=>(a.approved?1:0)-(b.approved?1:0)).map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.phone||'—')}</td><td>${DAYS[m.weekday]} ${esc(m.time)}${m.weekday2!=null?'<br>'+DAYS[m.weekday2]+' '+esc(m.time2):''}${m.type?'<br><span class="note">'+esc(m.type)+'</span>':''}</td><td><b style="color:var(--purple)">${m.remaining}</b></td><td>${m.done}</td><td>${m.credits}</td><td>${fmtD(m.subEnd)}</td>
+  ${shown.slice().sort((a,b)=>(a.approved?1:0)-(b.approved?1:0)).map(m=>`<tr><td>${esc(m.name)}</td><td>${esc(m.phone||'—')}</td><td>${DAYS[m.weekday]} ${esc(m.time)}${m.weekday2!=null?'<br>'+DAYS[m.weekday2]+' '+esc(m.time2):''}${m.type?'<br><span class="note">'+esc(m.type)+'</span>':''}</td><td><b style="color:var(--purple)">${m.remaining}</b></td><td>${m.done}</td><td>${m.credits}</td><td>${fmtD(m.subEnd)}</td>
   <td>${m.approved?'':'<span class="tag x">ממתינה לאישור</span>'}${m.approved&&m.subEnd&&m.subEnd<=addD(today,14)?'<span class="tag x">מסתיים בקרוב</span>':''}${m.source==='self'?'<span class="tag">נרשמה בעצמה</span>':''}${m.username?'':'<span class="tag x">ממתינה להפעלה</span>'}<span class="tag ${m.paid?'':'x'}">${m.paid?'שולם':'לא שולם'}</span></td>
-  <td>${m.approved?'':`<button class="sm" data-ap="${m.id}">אישור</button> `}<button class="sm sec" data-v="${m.id}">אימונים</button> <button class="sm" data-a="${m.id}">+השלמה</button> <button class="sm ghost" data-rn="${m.id}">חידוש</button> ${m.username?`<button class="sm ghost" data-rs="${m.id}">איפוס סיסמה</button> `:''}<button class="sm ghost" data-p="${m.id}">שולם/לא</button> <button class="sm grey" data-d="${m.id}">מחיקה</button></td></tr>`).join('')}
-  </table></div><div id="det"></div></div>
+  <td>${m.approved?'':`<button class="sm" data-ap="${m.id}">אישור</button> `}<button class="sm sec" data-v="${m.id}">אימונים</button> <button class="sm" data-a="${m.id}">+השלמה</button> <button class="sm ghost" data-rn="${m.id}">חידוש</button> ${m.username?`<button class="sm ghost" data-rs="${m.id}">איפוס סיסמה</button> `:''}${m.paid?`<button class="sm ghost" data-p="${m.id}">סימון כלא שולם</button>`:`<button class="sm" data-pay="${m.id}">רישום תשלום</button>`} <button class="sm grey" data-d="${m.id}">מחיקה</button></td></tr>`).join('')}
+  </table></div>${shown.length?'':'<p class="note">אין משתתפות בסינון הזה.</p>'}<div id="det"></div></div>
   <div class="card"><h2>לוח שבועי</h2><div class="row"><button class="sm ghost" id="wp">שבוע קודם</button><b id="wt"></b><button class="sm ghost" id="wn">שבוע הבא</button></div><div id="wk"></div></div>
   <div class="card"><h2>סוגי אימון</h2>
   ${types.map(t=>`<div class="row"><span>${esc(t.name)}</span><button class="sm grey" data-td="${t.id}">מחיקה</button></div>`).join('')||'<p class="note">עוד לא הוגדרו סוגי אימון (למשל פילאטיס, יוגה, אירובי).</p>'}
@@ -194,6 +197,7 @@ async function adminView(){
   <div class="card"><h2>שיעורים קבועים</h2>${cls.map(c=>`<div class="row"><span>יום ${DAYS[c.weekday]} ${esc(c.time)} · ${c.free} מקומות פנויים</span><span><select data-ct="${c.id}" style="width:auto">${typeOpts(c.typeId)}</select> <button class="sm grey" data-cd="${c.id}">מחיקה</button></span></div>`).join('')||'<p class="note">עוד לא הוגדרו שיעורים.</p>'}
   <form id="fc" class="grid2"><div><label>יום</label><select id="cw">${DAYS.map((d,i)=>`<option value="${i}">${d}</option>`).join('')}</select></div><div><label>שעה</label><input id="ct" type="time" required></div>
   <div><label>סוג אימון</label><select id="cy">${typeOpts()}</select></div><div><p class="err" id="ec"></p><button>הוספת שיעור</button></div></form></div>
+  <div class="card"><h2>תשלומים אחרונים</h2>${pay.list.map(p=>`<div class="row"><span>${esc(fmtD(p.date))} · ${esc(p.name)} · <b>${nis(p.amount)}</b></span><button class="sm grey" data-pd="${p.id}">מחיקה</button></div>`).join('')||'<p class="note">עוד לא נרשמו תשלומים. ליד כל מנויה שעוד לא שילמה יש כפתור "רישום תשלום".</p>'}</div>
   <div class="card"><button class="ghost" id="cp">שינוי סיסמת מנהלת</button></div>
   <div class="card"><h2>הוספת מנויה קיימת</h2><p class="note">לאחר ההוספה היא תיכנס בכתובת האתר דרך "הפעלת חשבון" עם השם והטלפון, ותבחר שם משתמש וסיסמה.</p>
   <form id="af"><div class="grid2"><div><label>שם מלא</label><input id="an" required></div><div><label>טלפון</label><input id="ap" type="tel" required></div>
@@ -214,6 +218,9 @@ async function adminView(){
   submit('#ft','#et',async()=>{await api('/admin/types','POST',{name:$('#tn').value});adminView()});
   $$('[data-td]').forEach(b=>b.onclick=async()=>{if(!confirm('למחוק את סוג האימון? השיעורים יישארו ללא סוג.'))return;await api('/admin/types/'+b.dataset.td,'DELETE');adminView()});
   $$('[data-ct]').forEach(sel=>sel.onchange=async()=>{try{await api(`/admin/classes/${sel.dataset.ct}/type`,'POST',{typeId:sel.value||null})}catch(x){alert(x.message)}adminView()});
+  $$('[data-f]').forEach(b=>b.onclick=()=>{flt=b.dataset.f;adminView()});
+  $$('[data-pay]').forEach(b=>b.onclick=async()=>{const a=prompt('סכום ששולם (בשקלים):','540');if(!a)return;try{await api(`/admin/members/${b.dataset.pay}/payment`,'POST',{amount:a});adminView()}catch(x){alert(x.message)}});
+  $$('[data-pd]').forEach(b=>b.onclick=async()=>{if(!confirm('למחוק את התשלום מהרשימה? סימון "שולם" של המנויה לא ישתנה.'))return;await api('/admin/payments/'+b.dataset.pd,'DELETE');adminView()});
   $('#ex').onclick=()=>{location.href='/api/admin/export.csv'};
   $$('[data-ap]').forEach(b=>b.onclick=async()=>{try{await api(`/admin/members/${b.dataset.ap}/approve`,'POST');adminView()}catch(x){alert(x.message)}});
   $$('[data-rn]').forEach(b=>b.onclick=async()=>{if(!confirm('לחדש את המנוי? יתווספו 12 אימונים לכל שיעור קבוע, והסטטוס יסומן "לא שולם".'))return;try{await api(`/admin/members/${b.dataset.rn}/renew`,'POST',{sessions:12});adminView()}catch(x){alert(x.message)}});
