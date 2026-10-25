@@ -45,6 +45,7 @@ ALTER TABLE members ADD COLUMN IF NOT EXISTS email TEXT;
 ALTER TABLE members ADD COLUMN IF NOT EXISTS remind_hours INT;
 CREATE TABLE IF NOT EXISTS notes(id SERIAL PRIMARY KEY, member_id INT NOT NULL REFERENCES members(id) ON DELETE CASCADE, "date" TEXT NOT NULL, "time" TEXT, text TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'reminder', done INT NOT NULL DEFAULT 0, created_at BIGINT NOT NULL);
 CREATE INDEX IF NOT EXISTS n_m ON notes(member_id);
+CREATE TABLE IF NOT EXISTS payments(id SERIAL PRIMARY KEY, member_id INT NOT NULL REFERENCES members(id) ON DELETE CASCADE, amount INT NOT NULL, "date" TEXT NOT NULL, created_at BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS reminders_sent(booking_id INT PRIMARY KEY REFERENCES bookings(id) ON DELETE CASCADE, sent_at BIGINT NOT NULL);`);
   if (process.env.RESET_ADMIN === 'yes') await q("DELETE FROM meta WHERE k='admin_pw'"); // חזרה לסיסמה הזמנית אם נשכחה
   if (!await one("SELECT 1 x FROM meta WHERE k='seed1'")) { // השיעורים הקיימים בסטודיו – נטענים פעם אחת בלבד
@@ -481,5 +482,22 @@ if (MOCK) { // לבדיקות אוטומטיות בלבד (לא פעיל ביי�
   app.get('/api/_test/outbox', (req, res) => res.json(outbox));
   app.post('/api/_test/run-reminders', h(async (req, res) => res.json({ sent: await runReminders() })));
 }
+app.post('/api/admin/members/:id/payment', A, h(async (req, res) => { // רישום תשלום (סכום בשקלים שלמים) וסימון "שולם"
+  const amount = parseInt(req.body.amount), date = validDate(req.body.date) ? req.body.date : today();
+  if (!(amount >= 1 && amount <= 100000)) throw new E('נא להזין סכום תקין בשקלים');
+  await tx(async x => {
+    const id = parseInt(req.params.id) || 0; if (!await one('SELECT 1 x FROM members WHERE id=$1', [id], x)) throw new E('לא נמצאה', 404);
+    await q('INSERT INTO payments(member_id,amount,"date",created_at) VALUES($1,$2,$3,$4)', [id, amount, date, Date.now()], x);
+    await q('UPDATE members SET paid=1 WHERE id=$1', [id], x);
+  });
+  res.json({ ok: true });
+}));
+app.get('/api/admin/payments', A, h(async (req, res) => { // הכנסות החודש, חודש שעבר ומתחילת השנה, ורשימת תשלומים אחרונים
+  const t = today(), mon = t.slice(0, 7), prev = (() => { const d = new Date(mon + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); })();
+  const sum = async pre => (await one('SELECT COALESCE(SUM(amount),0)::int s FROM payments WHERE "date" LIKE $1', [pre + '%'])).s;
+  res.json({ thisMonth: await sum(mon), lastMonth: await sum(prev), year: await sum(t.slice(0, 4)),
+    list: await q('SELECT p.id,p.member_id,p.amount,p."date",m.name FROM payments p JOIN members m ON m.id=p.member_id ORDER BY p."date" DESC,p.id DESC LIMIT 60') });
+}));
+app.delete('/api/admin/payments/:id', A, h(async (req, res) => { await q('DELETE FROM payments WHERE id=$1', [parseInt(req.params.id) || 0]); res.json({ ok: true }); }));
 app.get('/healthz', (req, res) => res.send('ok'));
 init().then(() => app.listen(process.env.PORT || 3000, () => { console.log('running'); setInterval(() => runReminders().catch(() => {}), 5 * 60e3).unref(); })).catch(e => { console.error('DB init failed:', e.message); process.exit(1); });
