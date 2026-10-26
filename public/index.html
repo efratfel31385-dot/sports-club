@@ -4,13 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Studio Rina – מערכת אימונים</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#f6effb">
 <style>
 :root{--purple:#8a4f9e;--purple-d:#6f3d82;--orange:#f2a15f;--orange-d:#e48b42;--lav:#f0e9f8;--lav2:#e4d8f2;--peach:#fff0e3;--bg:#fcf9fd;--card:#ffffff;--text:#4a3a5c;--muted:#8b7d9c;--line:#efe7f6;--shadow:0 6px 24px rgba(138,79,158,.08)}
 *{box-sizing:border-box}
 body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:linear-gradient(180deg,#f6effb 0%,#fdf3ea 100%) fixed;color:var(--text);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 header{background:rgba(255,255,255,.75);backdrop-filter:blur(8px);padding:6px 20px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 14px rgba(138,79,158,.07)}
 header img{height:54px;mix-blend-mode:multiply}
-main{max-width:1040px;margin:0 auto;padding:22px 16px}
+main{max-width:1240px;margin:0 auto;padding:22px 16px}
 .hero{min-height:100vh;background:linear-gradient(rgba(255,255,255,.18),rgba(255,240,227,.28)),url(studio.jpg) center/cover;display:flex;align-items:center;justify-content:center;padding:20px}
 .hero .box{background:rgba(255,255,255,.88);backdrop-filter:blur(10px);color:var(--text);border-radius:26px;padding:24px;width:100%;max-width:440px;box-shadow:0 14px 44px rgba(138,79,158,.18)}
 .hero .box img{display:block;margin:0 auto 4px;height:110px;mix-blend-mode:multiply}
@@ -79,6 +83,27 @@ th{color:var(--muted);font-weight:600;font-size:.84rem}
 .nt .x{background:none;box-shadow:none;color:var(--muted);padding:0 4px;font-size:1.1rem}
 .add{width:100%;background:transparent;color:var(--purple);box-shadow:none;border:1px dashed var(--lav2);padding:5px;font-size:.82rem;margin-top:4px}
 .col .slots{margin:6px 0}.col .slots .sm{font-size:.74rem;padding:3px 8px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.layout>.card{margin-bottom:0}
+@media(min-width:1000px){.layout{grid-template-columns:minmax(0,1fr) 340px;align-items:start}.layout>.card{grid-column:1}.layout>.bd{grid-column:2;grid-row:1/span 3;position:sticky;top:12px}}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
+.mh{text-align:center;color:var(--muted);font-size:.8rem;padding:4px 0}
+.mc{background:var(--lav);border-radius:12px;min-height:88px;padding:4px;cursor:pointer;overflow:hidden;font-size:.74rem}
+.mc:hover{background:var(--lav2)}.mc.out{opacity:.4}.mc.today{box-shadow:0 0 0 2px var(--orange)}
+.dn{font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.od{width:8px;height:8px;border-radius:50%;background:#5cb88a;display:inline-block}
+.pp{display:block;border-radius:8px;padding:1px 5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp.s{background:var(--purple);color:#fff}.pp.c{background:#ddd;color:#777;text-decoration:line-through}.pp.n{background:var(--peach)}.pp.m{color:var(--muted);padding:0}
+@media(max-width:600px){.mc{min-height:70px;padding:3px}.pp .tx{display:none}.pp{padding:1px 3px;font-size:.68rem}}
+.modal .mb{max-height:88vh;overflow:auto}
+textarea{width:100%;padding:11px 14px;border:1.5px solid var(--lav2);border-radius:14px;font:inherit;background:#fff;color:var(--text)}
+.bgrid{columns:2;column-gap:10px;margin-top:10px}
+.bi{break-inside:avoid;border-radius:16px;padding:10px;margin-bottom:10px;position:relative;text-align:center;overflow:hidden}
+.bi img{width:100%;border-radius:12px;display:block}.bic svg{width:52px;height:52px}
+.btx{margin-top:6px;font-size:.88rem;word-break:break-word}.btx.big{font-size:1rem;line-height:1.5;margin:0;padding-top:12px}
+.bx{position:absolute;top:4px;inset-inline-start:4px;width:22px;height:22px;padding:0;border-radius:50%;background:rgba(255,255,255,.85);color:var(--muted);box-shadow:none;font-size:1rem;line-height:1;z-index:1}
+.pick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.pk{width:52px;height:52px;padding:6px;background:#fff;border:2px solid var(--line);border-radius:14px;box-shadow:none}.pk.on{border-color:var(--orange)}.pk svg{width:100%;height:100%}
+.sw{display:flex;gap:8px;margin:6px 0 10px}.swc{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}.swc.on{box-shadow:0 0 0 2px var(--purple)}
 .hide{display:none!important}
 </style>
 </head>
@@ -159,16 +184,17 @@ async function memberView(){
   <div class="stat"><i>${ICON.mat}</i><b>${d.credits}</b><span>שיעורים להשלמה</span></div>
   <div class="stat"><i>${ICON.ball}</i><b style="font-size:1.05rem">יום ${DAYS[d.weekday]} ${esc(d.time)}${d.weekday2!=null?`<br>יום ${DAYS[d.weekday2]} ${esc(d.time2)}`:''}${d.type?'<br>'+esc(d.type):''}</b><span>השיבוץ הקבוע</span></div></div>
   <p class="note">המנוי עד ${fmtD(d.subEnd)}. ביטול אפשר עד ${d.cancelHours} שעות לפני השיעור, ואז אפשר להשלים אותו בכל יום אחר שיש בו מקום פנוי.</p></div>
-  <div class="card"><h2>לוח שבועי</h2><p class="note">${d.credits<1?'אין לך שיעורים להשלמה כרגע. אחרי ביטול שיעור יופיעו כאן שיעורים עם מקום פנוי שאפשר להירשם אליהם.':`יש לך ${d.credits} שיעורים להשלמה. לחצי על שיעור עם מקום פנוי כדי להירשם אליו.`}</p>
-  <div class="row"><button class="sm ghost" id="mwp">שבוע קודם</button><b id="mwt"></b><button class="sm ghost" id="mwn">שבוע הבא</button></div><div id="mw"></div></div>
+  <div class="layout"><div class="card cl"><h2>לוח שנה</h2><p class="note">לחצי על יום כדי לראות את האימונים שלו, להוסיף תזכורת או משימה אישית${d.credits<1?'.':`, ולבחור שיעור להשלמה (יש לך ${d.credits}). נקודה ירוקה בלוח מסמנת יום עם מקום פנוי.`}</p>
+  <div class="row"><button class="sm ghost" id="mmp">חודש קודם</button><span><b id="mmt"></b> <button class="sm ghost" id="mm0">היום</button></span><button class="sm ghost" id="mmn">חודש הבא</button></div><div id="mm"></div></div>
+  <div class="card bd"><h2>לוח השראה</h2><div class="row" style="justify-content:flex-start"><button class="sm" data-ba="text">+ טקסט</button><button class="sm" data-ba="icon">+ אייקון</button><button class="sm" data-ba="image">+ תמונה</button></div><div id="bdi" class="bgrid"></div></div>
   <div class="card"><h2>תזכורת במייל</h2>${d.mailEnabled?'':'<p class="note">שליחת המיילים עדיין לא הופעלה באתר. אפשר לשמור הגדרות, והתזכורות יתחילו כשהמנהלת תפעיל את השירות.</p>'}
   <form id="fs" class="grid2"><div><label>כתובת מייל</label><input id="se" type="email" value="${esc(d.email||'')}" autocomplete="email"></div>
   <div><label>לשלוח תזכורת לפני האימון</label><select id="sh"><option value="">ללא תזכורת</option>${[1,2,3,6,12,24].map(h=>`<option value="${h}" ${d.remindHours===h?'selected':''}>${h===1?'שעה':h===2?'שעתיים':h+' שעות'} לפני</option>`).join('')}</select></div>
   <div><p class="err" id="es"></p><button class="sec">שמירה</button> <button type="button" class="ghost sm" id="st">שלחי לי מייל בדיקה</button></div></form>
   <p class="note">לפני מייל בדיקה כדאי לשמור. אם המייל לא מגיע, כדאי לבדוק גם בתיקיית הספאם.</p></div>
   <div class="card"><h2>האימונים שלי</h2><p class="note">שיעור שבוטל אפשר להפעיל מחדש כל עוד יש בו מקום פנוי.</p>${(d.waitlist||[]).map(w=>`<div class="row"><span>${esc(fmt(w.starts_at))}<span class="tag x">ברשימת המתנה</span></span><button class="sm grey" data-wl="${w.id}">יציאה מהרשימה</button></div>`).join('')}${d.bookings.map(b=>{const past=b.status==='booked'&&b.starts_at<Date.now();
-   return `<div class="row"><span>${esc(fmt(b.starts_at))}${b.kind==='makeup'?'<span class="tag">השלמה</span>':''}</span><span>${b.status==='cancelled'?`<span class="tag x">${b.closed?'בוטל על ידי הסטודיו':'בוטל'}</span>`:past?'<span class="tag">בוצע</span>':''}${b.canCancel?`<button class="sm" data-x="${b.id}">ביטול שיעור</button>`:''}${b.canRestore?`<button class="sm sec" data-r="${b.id}">הפעלה מחדש</button>`:''}</span></div>`}).join('')}</div></main>`);
-  renderWeek(d,slots);
+   return `<div class="row"><span>${esc(fmt(b.starts_at))}${b.kind==='makeup'?'<span class="tag">השלמה</span>':''}</span><span>${b.status==='cancelled'?`<span class="tag x">${b.closed?'בוטל על ידי הסטודיו':'בוטל'}</span>`:past?'<span class="tag">בוצע</span>':''}${b.canCancel?`<button class="sm" data-x="${b.id}">ביטול שיעור</button>`:''}${b.canRestore?`<button class="sm sec" data-r="${b.id}">הפעלה מחדש</button>`:''}</span></div>`}).join('')}</div></div></main>`);
+  renderMonth(d,slots);renderBoard(d);if(mDay)openDay(mDay);
   submit('#fs','#es',async()=>{await api('/settings','POST',{email:$('#se').value,hours:$('#sh').value});$('#es').style.color='var(--purple)';$('#es').textContent='נשמר ✓';setTimeout(()=>{$('#es').style.color=''},3000)});
   $('#st').onclick=async()=>{try{await api('/settings/test','POST');alert('נשלח מייל בדיקה. אם הוא לא מגיע, כדאי לבדוק גם בתיקיית הספאם.')}catch(x){alert(x.message)}};
 }
@@ -239,7 +265,7 @@ async function loadWeek(start){
   $$('[data-cl]').forEach(b=>b.onclick=async()=>{if(!confirm('לבטל את האימון? כל הרשומות יקבלו זכות להשלמה.'))return;const[c,d]=b.dataset.cl.split('|');await api('/admin/close','POST',{classId:+c,date:d});adminView()});
   $$('[data-ro]').forEach(b=>b.onclick=async()=>{const[c,d]=b.dataset.ro.split('|');await api('/admin/reopen','POST',{classId:+c,date:d});adminView()});
 }
-let mwStart='',mwData=null;
+let mMonth='',mDay='',mwData=null;
 const slotBtn=s=>s.free>0?`<button class="sm sec" data-c="${s.classId}" data-d="${s.date}">${esc(s.time)}${s.type?' · '+esc(s.type):''} · ${s.free} פנויים</button>`:s.onList?`<span class="tag x">${esc(s.time)} · ברשימת המתנה</span>`:`<button class="sm ghost" data-w="${s.classId}" data-d="${s.date}">${esc(s.time)}${s.type?' · '+esc(s.type):''} · מלא, רשימת המתנה</button>`;
 function bindMember(){
   $$('[data-x]').forEach(b=>b.onclick=async()=>{if(!confirm('לבטל את השיעור?'))return;try{const r=await api('/cancel/'+b.dataset.x,'POST');if(r.last)await showLast(r.starts_at)}catch(x){alert(x.message)}memberView()});
@@ -248,34 +274,79 @@ function bindMember(){
   $$('[data-r]').forEach(b=>b.onclick=async()=>{try{await api('/restore/'+b.dataset.r,'POST')}catch(x){alert(x.message)}memberView()});
   $$('[data-c]').forEach(b=>b.onclick=async()=>{if(!confirm('להירשם לשיעור ההשלמה?'))return;try{await api('/makeup','POST',{classId:+b.dataset.c,date:b.dataset.d})}catch(x){alert(x.message)}memberView()});
 }
-function renderWeek(d,slots){
+const ilToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:TZ}),dayOfMs=ms=>new Date(ms).toLocaleDateString('en-CA',{timeZone:TZ}),hmOf=ms=>new Date(ms).toLocaleTimeString('he-IL',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
+const addM=(ym,n)=>{const[y,m]=ym.split('-').map(Number);return new Date(Date.UTC(y,m-1+n,1)).toISOString().slice(0,7)};
+function renderMonth(d,slots){
   if(d)mwData={d,slots};else({d,slots}=mwData);
-  const today=new Date().toLocaleDateString('en-CA',{timeZone:TZ});
-  if(!mwStart)mwStart=addD(today,-new Date(today+'T00:00:00Z').getUTCDay());
-  const days=Array.from({length:7},(_,i)=>addD(mwStart,i));
-  const dayOf=ms=>new Date(ms).toLocaleDateString('en-CA',{timeZone:TZ}),hm=ms=>new Date(ms).toLocaleTimeString('he-IL',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
-  $('#mwt').textContent=fmtD(days[0])+' – '+fmtD(days[6]);
-  $('#mw').innerHTML='<div class="cal">'+days.map(day=>{
-    const ev=[];
-    d.bookings.filter(b=>dayOf(b.starts_at)===day&&b.status!=='pending').forEach(b=>{const past=b.status==='booked'&&b.starts_at<Date.now();
-      ev.push([hm(b.starts_at),`<div class="ev${b.status==='cancelled'?' off':''}"><b>${esc(hm(b.starts_at))}</b>${b.type?' '+esc(b.type):''}<div>${b.kind==='makeup'?'<span class="tag">השלמה</span>':''}${b.status==='cancelled'?`<span class="tag x">${b.closed?'בוטל ע״י הסטודיו':'בוטל'}</span>`:past?'<span class="tag">בוצע</span>':''}</div>${b.canCancel?`<button class="sm" data-x="${b.id}">ביטול</button>`:''}${b.canRestore?`<button class="sm sec" data-r="${b.id}">הפעלה מחדש</button>`:''}</div>`])});
-    (d.waitlist||[]).filter(w=>w.date===day).forEach(w=>ev.push([hm(w.starts_at),`<div class="ev wl"><b>${esc(hm(w.starts_at))}</b> <span class="tag x">ברשימת המתנה</span><button class="sm grey" data-wl="${w.id}">יציאה</button></div>`]));
-    (d.notes||[]).filter(n=>n.date===day).forEach(n=>ev.push([n.time||'00:00',`<div class="nt ${n.kind}${n.done?' done':''}">${n.kind==='task'?`<input type="checkbox" data-nt="${n.id}" ${n.done?'checked':''}>`:'<span>🔔</span>'}<span class="nx">${n.time?`<b>${esc(n.time)}</b> `:''}${esc(n.text)}</span><button class="x" data-nd="${n.id}" title="מחיקה">×</button></div>`]));
-    const open=d.credits>=1?slots.filter(s=>s.date===day):[];
-    return `<div class="col${day===today?' today':''}"><div class="ch"><b>${esc(new Date(day+'T12:00:00Z').toLocaleDateString('he-IL',{timeZone:'UTC',weekday:'long'}))}</b><span>${day.slice(8)}.${day.slice(5,7)}</span></div>${ev.sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0).map(e=>e[1]).join('')}${open.length?`<div class="slots">${open.map(slotBtn).join('')}</div>`:''}<button class="add" data-na="${day}">+ הוספה</button></div>`}).join('')+'</div>';
-  $('#mwp').onclick=()=>{mwStart=addD(mwStart,-7);renderWeek()};$('#mwn').onclick=()=>{mwStart=addD(mwStart,7);renderWeek()};
-  $$('[data-na]').forEach(b=>b.onclick=()=>noteModal(b.dataset.na));
-  $$('[data-nt]').forEach(c=>c.onchange=async()=>{await api('/notes/'+c.dataset.nt+'/toggle','POST');memberView()});
-  $$('[data-nd]').forEach(b=>b.onclick=async()=>{await api('/notes/'+b.dataset.nd,'DELETE');memberView()});
+  const today=ilToday();if(!mMonth)mMonth=today.slice(0,7);
+  const first=mMonth+'-01',[y,mo]=mMonth.split('-').map(Number),len=new Date(Date.UTC(y,mo,0)).getUTCDate(),off=new Date(first+'T00:00:00Z').getUTCDay(),cells=Math.ceil((off+len)/7)*7,start=addD(first,-off);
+  const by={},slot=k=>by[k]??={s:[],n:[],o:0};
+  d.bookings.filter(b=>b.status!=='pending').forEach(b=>slot(dayOfMs(b.starts_at)).s.push(b));(d.notes||[]).forEach(n=>slot(n.date).n.push(n));
+  if(d.credits>=1)slots.forEach(s=>{if(s.free>0)slot(s.date).o++});
+  $('#mmt').textContent=new Date(first+'T12:00:00Z').toLocaleDateString('he-IL',{timeZone:'UTC',month:'long',year:'numeric'});
+  $('#mm').innerHTML='<div class="mgrid">'+['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'].map(n=>`<div class="mh">${n}</div>`).join('')+Array.from({length:cells},(_,i)=>{
+    const day=addD(start,i),x=by[day]||{s:[],n:[],o:0},items=[...x.s.sort((a,b)=>a.starts_at-b.starts_at).map(b=>`<span class="pp s${b.status==='cancelled'?' c':''}">${esc(hmOf(b.starts_at))}</span>`),...x.n.map(n=>`<span class="pp n">${n.kind==='task'?(n.done?'✅':'☑'):'🔔'}<span class="tx"> ${esc(n.text.slice(0,12))}</span></span>`)];
+    return `<div class="mc${day.slice(0,7)!==mMonth?' out':''}${day===today?' today':''}" data-day="${day}" tabindex="0" role="button"><div class="dn"><span>${+day.slice(8)}</span>${x.o?'<span class="od" title="יש מקום להשלמה"></span>':''}</div>${items.slice(0,3).join('')}${items.length>3?`<span class="pp m">+${items.length-3}</span>`:''}</div>`}).join('')+'</div>';
+  $('#mmp').onclick=()=>{mMonth=addM(mMonth,-1);renderMonth()};$('#mmn').onclick=()=>{mMonth=addM(mMonth,1);renderMonth()};$('#mm0').onclick=()=>{mMonth=today.slice(0,7);renderMonth()};
+  $$('[data-day]').forEach(c=>{c.onclick=()=>openDay(c.dataset.day);c.onkeydown=e=>{if(e.key==='Enter')openDay(c.dataset.day)}});
+}
+function openDay(day){
+  mDay=day;const{d,slots}=mwData;$$('.modal.day').forEach(m=>m.remove());
+  const sess=d.bookings.filter(b=>dayOfMs(b.starts_at)===day&&b.status!=='pending').sort((a,b)=>a.starts_at-b.starts_at),wl=(d.waitlist||[]).filter(w=>w.date===day),open=d.credits>=1?slots.filter(s=>s.date===day):[],notes=(d.notes||[]).filter(n=>n.date===day);
+  const m=document.createElement('div');m.className='modal day';
+  m.innerHTML=`<div class="mb" style="text-align:right"><h3>${esc(fmtDay(day))}</h3>
+  ${sess.map(b=>{const past=b.status==='booked'&&b.starts_at<Date.now();return `<div class="ev${b.status==='cancelled'?' off':''}"><b>${esc(hmOf(b.starts_at))}</b>${b.type?' '+esc(b.type):''} ${b.kind==='makeup'?'<span class="tag">השלמה</span>':''}${b.status==='cancelled'?`<span class="tag x">${b.closed?'בוטל על ידי הסטודיו':'בוטל'}</span>`:past?'<span class="tag">בוצע</span>':''}<div>${b.canCancel?`<button class="sm" data-x="${b.id}">ביטול שיעור</button>`:''}${b.canRestore?`<button class="sm sec" data-r="${b.id}">הפעלה מחדש</button>`:''}</div></div>`}).join('')}
+  ${wl.map(w=>`<div class="ev wl"><b>${esc(hmOf(w.starts_at))}</b> <span class="tag x">ברשימת המתנה</span><div><button class="sm grey" data-wl="${w.id}">יציאה מהרשימה</button></div></div>`).join('')}
+  ${open.length?`<p class="note" style="margin:10px 0 0">שיעורים להשלמה עם מקום פנוי:</p><div class="slots">${open.map(slotBtn).join('')}</div>`:''}
+  ${!sess.length&&!wl.length&&!open.length?'<p class="note">אין אימון ביום הזה.</p>':''}
+  <p class="note" style="margin:14px 0 0"><b>התזכורות והמשימות שלי</b></p>
+  ${notes.map(n=>`<div class="nt ${n.kind}${n.done?' done':''}">${n.kind==='task'?`<input type="checkbox" data-nt="${n.id}" ${n.done?'checked':''}>`:'<span>🔔</span>'}<span class="nx">${n.time?`<b>${esc(n.time)}</b> `:''}${esc(n.text)}</span><button class="x" data-nd="${n.id}" title="מחיקה">×</button></div>`).join('')||'<p class="note" style="margin:4px 0">עוד אין כלום.</p>'}
+  <form id="nf"><label>מה להוסיף?</label><input id="nn" maxlength="200" required><div class="grid2"><div><label>שעה (אופציונלי)</label><input id="ntm" type="time"></div><div><label>סוג</label><select id="nk"><option value="reminder">תזכורת 🔔</option><option value="task">משימה ☑</option></select></div></div>
+  <p class="err" id="ne"></p><button class="sec" style="width:100%">הוספה</button></form><button type="button" class="link" id="dc">סגירה</button></div>`;
+  document.body.appendChild(m);
+  const close=()=>{mDay='';m.remove()};$('#dc').onclick=close;m.onclick=e=>{if(e.target===m)close()};
+  $$('.modal.day [data-nt]').forEach(c=>c.onchange=async()=>{await api('/notes/'+c.dataset.nt+'/toggle','POST');memberView()});
+  $$('.modal.day [data-nd]').forEach(b=>b.onclick=async()=>{await api('/notes/'+b.dataset.nd,'DELETE');memberView()});
+  $('#nf').onsubmit=async e=>{e.preventDefault();try{await api('/notes','POST',{date:day,time:$('#ntm').value||null,text:$('#nn').value,kind:$('#nk').value});memberView()}catch(x){$('#ne').textContent=x.message}};
   bindMember();
 }
-function noteModal(date){
-  const m=document.createElement('div');m.className='modal';
-  m.innerHTML=`<form class="mb" style="text-align:right"><h3>${esc(fmtDay(date))}</h3><label>מה להוסיף?</label><input id="nn" maxlength="200" required>
-  <div class="grid2"><div><label>שעה (אופציונלי)</label><input id="ntm" type="time"></div><div><label>סוג</label><select id="nk"><option value="reminder">תזכורת 🔔</option><option value="task">משימה ☑</option></select></div></div>
-  <p class="err" id="ne"></p><button class="sec" style="width:100%">שמירה</button><button type="button" class="link" id="nc">ביטול</button></form>`;
-  document.body.appendChild(m);$('#nn').focus();$('#nc').onclick=()=>m.remove();
-  m.querySelector('form').onsubmit=async e=>{e.preventDefault();try{await api('/notes','POST',{date,time:$('#ntm').value||null,text:$('#nn').value,kind:$('#nk').value});m.remove();memberView()}catch(x){$('#ne').textContent=x.message}};
+Object.assign(ICON,{
+ sneaker:`<svg viewBox="0 0 48 48"><g ${G}><path d="M5 31l9-5 6 5 8-1 6 4c4 1 8 2 8 6v2H5z" fill="#fde0c8"/><path d="M14 26l3-9 7 3M5 40h38" fill="none"/></g></svg>`,
+ rope:`<svg viewBox="0 0 48 48"><g ${G}><path d="M10 14C6 46 42 46 38 14" fill="none"/><rect x="5" y="3" width="9" height="12" rx="3" fill="#f2a15f"/><rect x="34" y="3" width="9" height="12" rx="3" fill="#f2a15f"/></g></svg>`,
+ stopwatch:`<svg viewBox="0 0 48 48"><g ${G}><circle cx="24" cy="28" r="15" fill="#f1e9f8"/><rect x="20" y="4" width="8" height="6" rx="2" fill="#f2a15f"/><path d="M24 28v-8M24 28l6 3M36 14l3-3" fill="none"/></g></svg>`,
+ heart:`<svg viewBox="0 0 48 48"><g ${G}><path d="M24 41S5 29 5 17a9.5 9.5 0 0 1 19-3 9.5 9.5 0 0 1 19 3c0 12-19 24-19 24z" fill="#f8c9d8"/></g></svg>`,
+ medal:`<svg viewBox="0 0 48 48"><g ${G}><path d="M14 4l10 16L34 4" fill="#fde0c8"/><circle cx="24" cy="31" r="12" fill="#ffe2a8"/><path d="M24 25l2 4 4 .5-3 3 .8 4-3.8-2-3.8 2 .8-4-3-3 4-.5z" fill="#f2a15f"/></g></svg>`,
+ apple:`<svg viewBox="0 0 48 48"><g ${G}><path d="M24 15c-6-5-16-1-16 10 0 9 6 18 12 18 2 0 3-1 4-1s2 1 4 1c6 0 12-9 12-18 0-11-10-15-16-10z" fill="#fbc7c0"/><path d="M24 15c0-5 3-8 7-9" fill="none"/></g></svg>`,
+ star:`<svg viewBox="0 0 48 48"><g ${G}><path d="M24 4l5.5 14.5L44 24l-14.5 5.5L24 44l-5.5-14.5L4 24l14.5-5.5z" fill="#ffe2a8"/></g></svg>`});
+const BCOL={lav:'#f1e9f8',peach:'#fff0e3',mint:'#e3f5ec',sky:'#e3f1fb',rose:'#fde6ee'};
+function renderBoard(d){
+  $('#bdi').innerHTML=(d.board||[]).map(b=>`<div class="bi" style="background:${BCOL[b.color]||BCOL.lav}"><button class="bx" data-bd="${b.id}" title="הסרה">×</button>${b.kind==='image'?`<img src="/api/board/${b.id}/image" alt="">`:b.kind==='icon'?`<div class="bic">${ICON[b.icon]||''}</div>`:''}${b.text?`<div class="btx${b.kind==='text'?' big':''}">${esc(b.text)}</div>`:''}</div>`).join('')||'<p class="note">הלוח שלך ריק. אפשר להוסיף משפט שמניע אותך, תמונה או אייקון של ספורט.</p>';
+  $$('[data-ba]').forEach(b=>b.onclick=()=>openBoardAdd(b.dataset.ba));
+  $$('[data-bd]').forEach(b=>b.onclick=async()=>{if(!confirm('להסיר מהלוח?'))return;await api('/board/'+b.dataset.bd,'DELETE');memberView()});
+}
+async function shrink(file){
+  const url=URL.createObjectURL(file),im=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('לא הצלחתי לקרוא את התמונה'));i.src=url});
+  let max=480,q=.72,out;for(let k=0;k<6;k++){const r=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*r));c.height=Math.max(1,Math.round(im.height*r));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);if(out.length*.75<150000)break;max*=.8;q=Math.max(.45,q-.08)}
+  URL.revokeObjectURL(url);return out;
+}
+function openBoardAdd(kind){
+  const m=document.createElement('div');m.className='modal';let color='lav',icon='',img='';
+  m.innerHTML=`<form class="mb" style="text-align:right"><h3>${{text:'הוספת טקסט',icon:'בחירת אייקון',image:'הוספת תמונה'}[kind]}</h3>
+  ${kind==='text'?'<textarea id="bt" maxlength="200" rows="3" placeholder="למשל: אני חזקה, אני מתמידה" required></textarea>':''}
+  ${kind==='icon'?`<div class="pick">${Object.keys(ICON).map(k=>`<button type="button" class="pk" data-k="${k}">${ICON[k]}</button>`).join('')}</div>`:''}
+  ${kind==='image'?'<input id="bf" type="file" accept="image/*" required><img id="bp" class="hide" alt="" style="width:100%;border-radius:12px;margin-top:8px">':''}
+  ${kind!=='text'?'<label>כיתוב (אופציונלי)</label><input id="bc" maxlength="40">':''}
+  <label>צבע רקע</label><div class="sw">${Object.keys(BCOL).map(c=>`<button type="button" class="swc${c==='lav'?' on':''}" data-c="${c}" style="background:${BCOL[c]}"></button>`).join('')}</div>
+  <p class="err" id="be"></p><button class="sec" style="width:100%">שמירה</button><button type="button" class="link" id="bn">ביטול</button></form>`;
+  document.body.appendChild(m);$('#bn').onclick=()=>m.remove();
+  m.querySelectorAll('.swc').forEach(b=>b.onclick=()=>{color=b.dataset.c;m.querySelectorAll('.swc').forEach(x=>x.classList.toggle('on',x===b))});
+  m.querySelectorAll('.pk').forEach(b=>b.onclick=()=>{icon=b.dataset.k;m.querySelectorAll('.pk').forEach(x=>x.classList.toggle('on',x===b))});
+  if(kind==='image')$('#bf').onchange=async e=>{try{img=await shrink(e.target.files[0]);$('#bp').src=img;$('#bp').classList.remove('hide');$('#be').textContent=''}catch(x){img='';$('#be').textContent=x.message}};
+  m.querySelector('form').onsubmit=async e=>{e.preventDefault();try{
+    if(kind==='text')await api('/board','POST',{kind,text:$('#bt').value,color});
+    else if(kind==='icon'){if(!icon)throw new Error('נא לבחור אייקון');await api('/board','POST',{kind,icon,text:$('#bc').value,color})}
+    else{if(!img)throw new Error('נא לבחור תמונה');await api('/board/image','POST',{data:img,caption:$('#bc').value,color})}
+    m.remove();memberView()}catch(x){$('#be').textContent=x.message}};
 }
 function pendingView(){
   setApp(`<main><div class="card" style="max-width:460px;margin:20px auto;text-align:center">${iconRow()}<h2>תודה שנרשמת 💜</h2>
