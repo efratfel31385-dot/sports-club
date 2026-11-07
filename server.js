@@ -174,8 +174,7 @@ const strike = req => attempts.get(req.ip).push(Date.now());
 const guard = req => { if (limited(req)) throw new E('יותר מדי ניסיונות, נסי שוב מאוחר יותר', 429); };
 const app = express();
 app.set('trust proxy', 1);
-const smallJson = express.json({ limit: '10kb' });
-app.use((req, res, next) => req.path === '/api/board/image' ? next() : smallJson(req, res, next)); // להעלאת תמונה יש מגבלה נפרדת (אחרי בדיקת הרשאה)
+app.use(express.json({ limit: '10kb' }));
 app.use(cookieParser());
 app.use((req, res, next) => { res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }); if (req.path.startsWith('/api')) res.set('Cache-Control', 'no-store'); next(); });
 app.use(express.static('public', { maxAge: '1h' }));
@@ -248,7 +247,6 @@ app.get('/api/me', auth('member'), h(async (req, res) => {
   d.bookings.forEach(b => { b.canRestore = !b.closed && b.status === 'cancelled' && b.starts_at > Date.now() + 3600e3 && d.credits >= 1 && cnt(b.class_id + '|' + b.date) < CAP; });
   d.waitlist = (await q('SELECT w.id,w.class_id,w."date",c."time" FROM waitlist w JOIN classes c ON c.id=w.class_id WHERE w.member_id=$1 ORDER BY w."date"', [m.id])).map(w => ({ ...w, starts_at: epoch(w.date, w.time) }));
   d.notes = await q('SELECT id,"date","time",text,kind,done FROM notes WHERE member_id=$1 ORDER BY "date","time" NULLS FIRST,id', [m.id]);
-  d.board = await q('SELECT id,kind,text,color,icon FROM board_items WHERE member_id=$1 ORDER BY id DESC', [m.id]);
   Object.assign(d, { email: m.email, remindHours: m.remind_hours, mailEnabled: MAIL_OK() });
   res.json({ ...d, cancelHours: CANCEL_H });
 }));
@@ -503,29 +501,18 @@ app.get('/api/admin/payments', A, h(async (req, res) => { // הכנסות החו
     list: await q('SELECT p.id,p.member_id,p.amount,p."date",m.name FROM payments p JOIN members m ON m.id=p.member_id ORDER BY p."date" DESC,p.id DESC LIMIT 60') });
 }));
 app.delete('/api/admin/payments/:id', A, h(async (req, res) => { await q('DELETE FROM payments WHERE id=$1', [parseInt(req.params.id) || 0]); res.json({ ok: true }); }));
-const ICONS = ['bottle', 'dumbbell', 'mat', 'ball', 'kettle', 'sneaker', 'rope', 'stopwatch', 'heart', 'medal', 'apple', 'star'], BCOLORS = ['lav', 'peach', 'mint', 'sky', 'rose'];
-const boardCount = async (id, kind) => (await one('SELECT COUNT(*) n FROM board_items WHERE member_id=$1' + (kind ? ' AND kind=$2' : ''), kind ? [id, kind] : [id])).n;
-app.post('/api/board', auth('member'), h(async (req, res) => { // לוח השראה: טקסט או אייקון
-  const kind = req.body.kind, color = BCOLORS.includes(req.body.color) ? req.body.color : 'lav', text = String(req.body.text || '').trim();
-  if (kind === 'text') { if (!text) throw new E('נא לכתוב טקסט'); } else if (kind === 'icon') { if (!ICONS.includes(req.body.icon)) throw new E('נא לבחור אייקון'); } else throw new E('סוג לא תקין');
-  if (await boardCount(req.user.id) >= 40) throw new E('הלוח מלא, נא להסיר כמה פריטים');
-  await q('INSERT INTO board_items(member_id,kind,text,color,icon,created_at) VALUES($1,$2,$3,$4,$5,$6)', [req.user.id, kind, text.slice(0, kind === 'icon' ? 40 : 200) || null, color, kind === 'icon' ? req.body.icon : null, Date.now()]);
-  res.json({ ok: true });
+app.post('/api/password', auth('member'), h(async (req, res) => { // שינוי סיסמה על ידי המתאמנת עצמה
+  guard(req);
+  const m = await getMember(req.user.id), np = String(req.body.password || '');
+  if (!m || !checkPw(req.body.current, m.pw)) { strike(req); throw new E('הסיסמה הנוכחית שגויה', 401); }
+  if (np.length < 6 || np.length > 100) throw new E('הסיסמה החדשה חייבת להכיל לפחות 6 תווים');
+  await q('UPDATE members SET pw=$1 WHERE id=$2', [hashPw(np), m.id]); res.json({ ok: true });
 }));
-app.post('/api/board/image', auth('member'), express.json({ limit: '300kb' }), h(async (req, res) => { // תמונה (JPEG מוקטנת בדפדפן), עד 8 לכל מתאמנת
-  const buf = Buffer.from(String(req.body.data || '').replace(/^data:image\/jpeg;base64,/, ''), 'base64');
-  if (buf.length < 200 || buf.length > 160 * 1024 || buf[0] !== 0xFF || buf[1] !== 0xD8 || buf[2] !== 0xFF) throw new E('התמונה לא תקינה או גדולה מדי');
-  if (await boardCount(req.user.id, 'image') >= 8) throw new E('אפשר להעלות עד 8 תמונות. נא להסיר תמונה קיימת');
-  if (await boardCount(req.user.id) >= 40) throw new E('הלוח מלא, נא להסיר כמה פריטים');
-  await q('INSERT INTO board_items(member_id,kind,text,color,img,created_at) VALUES($1,$2,$3,$4,$5,$6)', [req.user.id, 'image', String(req.body.caption || '').trim().slice(0, 40) || null, BCOLORS.includes(req.body.color) ? req.body.color : 'lav', buf, Date.now()]);
-  res.json({ ok: true });
+app.get('/api/admin/status', A, h(async (req, res) => { // מצב שירות המיילים (לטאב ההגדרות)
+  const r = await one('SELECT COUNT(*) FILTER (WHERE email IS NOT NULL AND remind_hours IS NOT NULL) AS withRemind, COUNT(*) FILTER (WHERE email IS NOT NULL) AS withEmail FROM members');
+  const sent = await one('SELECT COUNT(*) FILTER (WHERE sent_at>$1) AS day, COUNT(*) AS total FROM reminders_sent', [Date.now() - 864e5]);
+  res.json({ mailEnabled: MAIL_OK(), cronKey: !!process.env.CRON_KEY, withRemind: r.withremind, withEmail: r.withemail, sentDay: sent.day, sentTotal: sent.total });
 }));
-app.get('/api/board/:id/image', auth('member'), h(async (req, res) => { // רק הבעלים רואה את התמונה
-  const r = await one("SELECT img FROM board_items WHERE id=$1 AND member_id=$2 AND kind='image'", [parseInt(req.params.id) || 0, req.user.id]);
-  if (!r) throw new E('לא נמצא', 404);
-  res.set({ 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400' }); res.send(r.img);
-}));
-app.delete('/api/board/:id', auth('member'), h(async (req, res) => { await q('DELETE FROM board_items WHERE id=$1 AND member_id=$2', [parseInt(req.params.id) || 0, req.user.id]); res.json({ ok: true }); }));
 app.get('/healthz', (req, res) => res.send('ok'));
-app.use((err, req, res, next) => res.status(err.status || 500).json({ error: err.status === 413 ? 'התמונה גדולה מדי' : 'שגיאה' }));
+app.use((err, req, res, next) => res.status(err.status || 500).json({ error: err.status === 413 ? 'הבקשה גדולה מדי' : 'שגיאה' }));
 init().then(() => app.listen(process.env.PORT || 3000, () => { console.log('running'); setInterval(() => runReminders().catch(() => {}), 5 * 60e3).unref(); })).catch(e => { console.error('DB init failed:', e.message); process.exit(1); });

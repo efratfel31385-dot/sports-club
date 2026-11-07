@@ -1,10 +1,15 @@
 {
   "name": "sports-club",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "main": "server.js",
-  "scripts": { "start": "node server.js" },
-  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/api.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
     "cookie-parser": "^1.4.6",
     "express": "^4.19.2",
