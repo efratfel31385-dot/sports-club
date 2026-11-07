@@ -3,6 +3,8 @@ const { Pool, types } = require('pg');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const cookieParser = require('cookie-parser');
+const fs = require('fs');
+const path = require('path');
 
 types.setTypeParser(20, v => parseInt(v, 10)); // BIGINT / COUNT -> מספר
 const PROD = process.env.NODE_ENV === 'production';
@@ -48,6 +50,9 @@ CREATE INDEX IF NOT EXISTS n_m ON notes(member_id);
 CREATE TABLE IF NOT EXISTS payments(id SERIAL PRIMARY KEY, member_id INT NOT NULL REFERENCES members(id) ON DELETE CASCADE, amount INT NOT NULL, "date" TEXT NOT NULL, created_at BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS board_items(id SERIAL PRIMARY KEY, member_id INT NOT NULL REFERENCES members(id) ON DELETE CASCADE, kind TEXT NOT NULL, text TEXT, color TEXT NOT NULL DEFAULT 'lav', icon TEXT, img BYTEA, created_at BIGINT NOT NULL);
 CREATE INDEX IF NOT EXISTS bd_m ON board_items(member_id);
+ALTER TABLE members ADD COLUMN IF NOT EXISTS renewed_at BIGINT;
+CREATE TABLE IF NOT EXISTS plan_requests(id SERIAL PRIMARY KEY, member_id INT NOT NULL REFERENCES members(id) ON DELETE CASCADE, class_id INT NOT NULL REFERENCES classes(id) ON DELETE CASCADE, class2_id INT REFERENCES classes(id) ON DELETE CASCADE, note TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at BIGINT NOT NULL, decided_at BIGINT);
+CREATE INDEX IF NOT EXISTS pr_m ON plan_requests(member_id);
 CREATE TABLE IF NOT EXISTS reminders_sent(booking_id INT PRIMARY KEY REFERENCES bookings(id) ON DELETE CASCADE, sent_at BIGINT NOT NULL);`);
   if (process.env.RESET_ADMIN === 'yes') await q("DELETE FROM meta WHERE k='admin_pw'"); // חזרה לסיסמה הזמנית אם נשכחה
   if (!await one("SELECT 1 x FROM meta WHERE k='seed1'")) { // השיעורים הקיימים בסטודיו – נטענים פעם אחת בלבד
@@ -110,7 +115,7 @@ function memberData(m, bk) {
   const cancelled = bk.filter(b => b.kind === 'regular' && b.status === 'cancelled').length;
   const usedMk = bk.filter(b => b.kind === 'makeup' && b.status !== 'cancelled').length;
   return { id: m.id, name: m.name, phone: m.phone, username: m.username, source: m.source, paid: !!m.paid, weekday: m.weekday, time: m.time, type: m.type, weekday2: m.weekday2, time2: m.time2, type2: m.type2, approved: m.approved !== 0,
-    subStart: m.sub_start, subEnd: m.sub_end,
+    subStart: m.sub_start, subEnd: m.sub_end, renewedAt: m.renewed_at,
     remaining: bk.filter(b => b.status === 'booked' && b.starts_at > now).length,
     done: bk.filter(b => b.status === 'booked' && b.starts_at <= now).length,
     credits: Math.max(0, cancelled - usedMk),
@@ -174,12 +179,39 @@ const strike = req => attempts.get(req.ip).push(Date.now());
 const guard = req => { if (limited(req)) throw new E('יותר מדי ניסיונות, נסי שוב מאוחר יותר', 429); };
 const app = express();
 app.set('trust proxy', 1);
+app.disable('x-powered-by');
+const COOKIE = PROD ? '__Host-s' : 's'; // בייצור: עוגייה שנקשרת לדומיין המדויק, רק ב-HTTPS ובלי Domain
+let CSP = ''; // מדיניות תוכן: סקריפט רק אם הוא זהה בדיוק (hash) לסקריפט שבדף. אין eval ואין סקריפטים חיצוניים
+try {
+  const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+  const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`);
+  CSP = `default-src 'self'; script-src ${hashes.join(' ') || "'none'"}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`;
+} catch { console.warn('לא נמצא public/index.html, מדיניות התוכן לא הופעלה'); }
+app.use((req, res, next) => {
+  if (PROD && req.path !== '/healthz' && req.get('x-forwarded-proto') === 'http') return res.redirect(301, 'https://' + req.get('host') + req.originalUrl);
+  const h = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin', 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Resource-Policy': 'same-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(self)' };
+  if (CSP) h['Content-Security-Policy'] = CSP;
+  if (PROD) h['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
+  res.set(h); if (req.path.startsWith('/api')) res.set('Cache-Control', 'no-store'); next();
+});
+const hits = new Map(); // הגבלת קצב כללית לכל כתובת IP
+setInterval(() => { const t = Date.now() - 60e3; for (const [k, v] of hits) { while (v.length && v[0] < t) v.shift(); if (!v.length) hits.delete(k); } }, 30e3).unref();
+app.use('/api', (req, res, next) => {
+  if (process.env.NODE_ENV !== 'test') { const v = hits.get(req.ip) || []; hits.set(req.ip, v); v.push(Date.now());
+    if (v.filter(t => t > Date.now() - 60e3).length > (+process.env.API_LIMIT || 300)) return res.status(429).json({ error: 'יותר מדי בקשות, נסי שוב בעוד דקה' }); }
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method)) { // הגנה מפני CSRF: בקשות שינוי רק מהאתר עצמו
+    const o = req.get('origin'), site = req.get('sec-fetch-site');
+    try { if ((o && new URL(o).host !== req.get('host')) || site === 'cross-site') return res.status(403).json({ error: 'הבקשה נדחתה' }); } catch { return res.status(403).json({ error: 'הבקשה נדחתה' }); }
+  }
+  next();
+});
 app.use(express.json({ limit: '10kb' }));
 app.use(cookieParser());
-app.use((req, res, next) => { res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY' }); if (req.path.startsWith('/api')) res.set('Cache-Control', 'no-store'); next(); });
-app.use(express.static('public', { maxAge: '1h' }));
-const setSession = (res, p) => res.cookie('s', jwt.sign(p, SECRET, { expiresIn: '12h' }), { httpOnly: true, sameSite: 'strict', secure: PROD, maxAge: 12 * 3600e3 });
-const auth = (role, allowMust) => (req, res, next) => { try { const p = jwt.verify(req.cookies.s, SECRET); if (p.role !== role) throw 0;
+app.use(express.static('public', { maxAge: '1h', setHeaders: (res, p) => { if (p.endsWith('.html')) res.set('Cache-Control', 'no-cache'); } }));
+app.get('/favicon.ico', (req, res) => { const f = ['favicon.png', 'logo.png'].map(n => path.join(__dirname, 'public', n)).find(fs.existsSync); f ? res.sendFile(f) : res.status(204).end(); });
+const setSession = (res, p) => res.cookie(COOKIE, jwt.sign(p, SECRET, { algorithm: 'HS256', expiresIn: '12h' }), { httpOnly: true, sameSite: 'strict', secure: PROD, path: '/', maxAge: 12 * 3600e3 });
+const auth = (role, allowMust) => (req, res, next) => { try { const p = jwt.verify(req.cookies[COOKIE], SECRET, { algorithms: ['HS256'] }); if (p.role !== role) throw 0;
   if (p.must && !allowMust) return res.status(403).json({ error: 'יש לבחור סיסמה חדשה', must: true });
   req.user = p; next(); } catch { res.status(401).json({ error: 'נדרשת התחברות' }); } };
 
@@ -238,7 +270,7 @@ app.post('/api/admin/password', auth('admin', true), h(async (req, res) => {
   await q("INSERT INTO meta(k,v) VALUES('admin_pw',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v", [hashPw(np)]);
   setSession(res, { role: 'admin' }); res.json({ ok: true });
 }));
-app.post('/api/logout', (req, res) => { res.clearCookie('s'); res.json({ ok: true }); });
+app.post('/api/logout', (req, res) => { res.clearCookie(COOKIE, { httpOnly: true, sameSite: 'strict', secure: PROD, path: '/' }); res.json({ ok: true }); });
 
 // --- משתתפת ---
 app.get('/api/me', auth('member'), h(async (req, res) => {
@@ -247,7 +279,8 @@ app.get('/api/me', auth('member'), h(async (req, res) => {
   d.bookings.forEach(b => { b.canRestore = !b.closed && b.status === 'cancelled' && b.starts_at > Date.now() + 3600e3 && d.credits >= 1 && cnt(b.class_id + '|' + b.date) < CAP; });
   d.waitlist = (await q('SELECT w.id,w.class_id,w."date",c."time" FROM waitlist w JOIN classes c ON c.id=w.class_id WHERE w.member_id=$1 ORDER BY w."date"', [m.id])).map(w => ({ ...w, starts_at: epoch(w.date, w.time) }));
   d.notes = await q('SELECT id,"date","time",text,kind,done FROM notes WHERE member_id=$1 ORDER BY "date","time" NULLS FIRST,id', [m.id]);
-  Object.assign(d, { email: m.email, remindHours: m.remind_hours, mailEnabled: MAIL_OK() });
+  Object.assign(d, { email: m.email, remindHours: m.remind_hours, mailEnabled: MAIL_OK(), canRenew: canRenew(m), renewedAt: m.renewed_at, classId: m.class_id, classId2: m.class2_id });
+  const pr = await one("SELECT * FROM plan_requests WHERE member_id=$1 AND status='pending'", [m.id]); d.planRequest = pr ? { classId: pr.class_id, classId2: pr.class2_id, note: pr.note, createdAt: pr.created_at } : null;
   res.json({ ...d, cancelHours: CANCEL_H });
 }));
 app.post('/api/cancel/:id', auth('member'), h(async (req, res) => {
@@ -399,22 +432,73 @@ app.post('/api/admin/members/:id/approve', A, h(async (req, res) => { // איש�
 app.post('/api/admin/members/:id/reset', A, h(async (req, res) => { // המנויה תפעיל חשבון מחדש עם שם וטלפון
   await q('UPDATE members SET username=NULL, pw=NULL WHERE id=$1', [parseInt(req.params.id) || 0]); res.json({ ok: true });
 }));
-app.post('/api/admin/members/:id/renew', A, h(async (req, res) => { // חידוש מנוי: עוד אימונים לכל שיעור קבוע
+async function renewMember(x, m, n) { // חידוש מנוי: עוד אימונים לכל שיעור קבוע, והסטטוס "לא שולם" עד שהמנהלת רושמת תשלום
+  let end = m.sub_end;
+  for (const cid of [m.class_id, m.class2_id].filter(Boolean)) {
+    const cls = await getClass(cid, x), last = (await one("SELECT MAX(\"date\") d FROM bookings WHERE member_id=$1 AND class_id=$2 AND kind='regular'", [m.id, cid], x)).d;
+    const dates = sessionDates(cls, last ? addDays(last, 1) : futureStart(cls), n);
+    for (const d of dates) if (d >= today() && await booked(x, cid, d) >= CAP) throw new E(`החוג מלא בתאריך ${d.split('-').reverse().join('/')}`, 409);
+    for (const d of dates) await insB(x, m.id, cid, d, epoch(d, cls.time), 'regular');
+    if (dates[n - 1] > end) end = dates[n - 1];
+  }
+  await q('UPDATE members SET sub_end=$1, paid=0 WHERE id=$2', [end, m.id], x);
+}
+app.post('/api/admin/members/:id/renew', A, h(async (req, res) => {
   const n = Math.min(Math.max(parseInt(req.body.sessions) || SESSIONS, 1), 30);
+  await tx(async x => { const m = await getMember(req.params.id, x); if (!m) throw new E('לא נמצאה', 404); await renewMember(x, m, n); });
+  res.json({ ok: true });
+}));
+const RENEW_DAYS = 21; // מותר להמשיך מנוי כשנשארו עד 21 יום לסיומו
+const canRenew = m => m.approved !== 0 && !!m.sub_end && m.sub_end <= addDays(today(), RENEW_DAYS);
+app.post('/api/renew', auth('member'), h(async (req, res) => { // המנויה ממשיכה את המנוי בעצמה, בלי אישור. את התשלום היא מעבירה למנהלת
+  guard(req);
   await tx(async x => {
-    const m = await getMember(req.params.id, x); if (!m) throw new E('לא נמצאה', 404);
-    let end = m.sub_end;
-    for (const cid of [m.class_id, m.class2_id].filter(Boolean)) {
-      const cls = await getClass(cid, x), last = (await one("SELECT MAX(\"date\") d FROM bookings WHERE member_id=$1 AND class_id=$2 AND kind='regular'", [m.id, cid], x)).d;
-      const dates = sessionDates(cls, last ? addDays(last, 1) : futureStart(cls), n);
-      for (const d of dates) if (d >= today() && await booked(x, cid, d) >= CAP) throw new E(`החוג מלא בתאריך ${d.split('-').reverse().join('/')}`, 409);
-      for (const d of dates) await insB(x, m.id, cid, d, epoch(d, cls.time), 'regular');
-      if (dates[n - 1] > end) end = dates[n - 1];
-    }
-    await q('UPDATE members SET sub_end=$1, paid=0 WHERE id=$2', [end, m.id], x);
+    const m = await getMember(req.user.id, x); if (!m) throw new E('לא נמצאה', 404);
+    await q('SELECT pg_advisory_xact_lock($1)', [m.id], x);
+    if (!canRenew(m)) throw new E('אפשר להמשיך את המנוי כשהוא מתקרב לסיומו');
+    await renewMember(x, m, SESSIONS);
+    await q('UPDATE members SET renewed_at=$1 WHERE id=$2', [Date.now(), m.id], x);
   });
   res.json({ ok: true });
 }));
+// ---- שינוי מנוי (למשל מפעם בשבוע לפעמיים): בקשה של המנויה, ואישור של המנהלת ----
+const reqView = r => ({ id: r.id, memberId: r.member_id, name: r.name, classId: r.class_id, classId2: r.class2_id, note: r.note, createdAt: r.created_at });
+app.post('/api/plan-request', auth('member'), h(async (req, res) => {
+  guard(req);
+  await tx(async x => {
+    const m = await getMember(req.user.id, x); if (!m || m.approved === 0) throw new E('לא נמצאה', 404);
+    const c1 = await getClass(req.body.classId, x), c2 = req.body.classId2 ? await getClass(req.body.classId2, x) : null;
+    if (!c1 || (req.body.classId2 && (!c2 || c2.id === c1.id))) throw new E('נא לבחור שיעור תקין');
+    const same = [m.class_id, m.class2_id].filter(Boolean).sort().join() === [c1.id, c2 && c2.id].filter(Boolean).sort().join();
+    if (same) throw new E('זה כבר השיבוץ הנוכחי שלך');
+    await q("UPDATE plan_requests SET status='cancelled', decided_at=$2 WHERE member_id=$1 AND status='pending'", [m.id, Date.now()], x);
+    await q('INSERT INTO plan_requests(member_id,class_id,class2_id,note,created_at) VALUES($1,$2,$3,$4,$5)', [m.id, c1.id, c2 && c2.id, String(req.body.note || '').trim().slice(0, 300) || null, Date.now()], x);
+  });
+  res.json({ ok: true });
+}));
+app.delete('/api/plan-request', auth('member'), h(async (req, res) => { await q("UPDATE plan_requests SET status='cancelled', decided_at=$2 WHERE member_id=$1 AND status='pending'", [req.user.id, Date.now()]); res.json({ ok: true }); }));
+app.get('/api/admin/requests', A, h(async (req, res) => res.json((await q("SELECT r.*,m.name FROM plan_requests r JOIN members m ON m.id=r.member_id WHERE r.status='pending' ORDER BY r.id")).map(reqView))));
+app.post('/api/admin/requests/:id/approve', A, h(async (req, res) => { // מחילה את השינוי: מסירה אימונים עתידיים של שיעור שירד, ומוסיפה שיעור חדש עד סוף המנוי
+  await tx(async x => {
+    const r = await one("SELECT * FROM plan_requests WHERE id=$1 AND status='pending'", [parseInt(req.params.id) || 0], x); if (!r) throw new E('הבקשה לא נמצאה', 404);
+    const m = await getMember(r.member_id, x), now = Date.now();
+    const oldSet = [m.class_id, m.class2_id].filter(Boolean), newSet = [r.class_id, r.class2_id].filter(Boolean);
+    const futureCnt = async cid => (await one("SELECT COUNT(*) n FROM bookings WHERE member_id=$1 AND class_id=$2 AND kind='regular' AND status='booked' AND starts_at>$3", [m.id, cid, now], x)).n;
+    const n = Math.min(Math.max(...await Promise.all(oldSet.map(futureCnt)), 1), 30) || SESSIONS;
+    let end = m.sub_end;
+    for (const cid of oldSet.filter(c => !newSet.includes(c))) await q("DELETE FROM bookings WHERE member_id=$1 AND class_id=$2 AND kind='regular' AND status='booked' AND starts_at>$3", [m.id, cid, now], x);
+    for (const cid of newSet.filter(c => !oldSet.includes(c))) {
+      const cls = await getClass(cid, x), dates = sessionDates(cls, futureStart(cls), n);
+      for (const d of dates) if (await booked(x, cid, d) >= CAP) throw new E(`השיעור החדש מלא בתאריך ${d.split('-').reverse().join('/')}`, 409);
+      for (const d of dates) await insB(x, m.id, cid, d, epoch(d, cls.time), 'regular');
+      if (dates[n - 1] > end) end = dates[n - 1];
+    }
+    await q('UPDATE members SET class_id=$1, class2_id=$2, sub_end=$3, paid=0 WHERE id=$4', [newSet[0], newSet[1] || null, end, m.id], x);
+    await q("UPDATE plan_requests SET status='approved', decided_at=$2 WHERE id=$1", [r.id, now], x);
+  });
+  res.json({ ok: true });
+}));
+app.post('/api/admin/requests/:id/reject', A, h(async (req, res) => { await q("UPDATE plan_requests SET status='rejected', decided_at=$2 WHERE id=$1 AND status='pending'", [parseInt(req.params.id) || 0, Date.now()]); res.json({ ok: true }); }));
 async function sessionsBetween(start, end) { // כל השיעורים בטווח תאריכים, עם הרשומות, ביטולי סטודיו ורשימת המתנה
   const rows = await q("SELECT b.id,b.class_id,b.\"date\",b.kind,b.attended,m.name FROM bookings b JOIN members m ON m.id=b.member_id WHERE b.status='booked' AND b.\"date\">=$1 AND b.\"date\"<=$2 ORDER BY m.name", [start, end]);
   const closed = new Set((await q('SELECT class_id,"date" FROM closures WHERE "date">=$1 AND "date"<=$2', [start, end])).map(r => r.class_id + '|' + r.date));
