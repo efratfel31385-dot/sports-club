@@ -51,6 +51,8 @@ CREATE TABLE IF NOT EXISTS payments(id SERIAL PRIMARY KEY, member_id INT NOT NUL
 CREATE TABLE IF NOT EXISTS board_items(id SERIAL PRIMARY KEY, member_id INT NOT NULL REFERENCES members(id) ON DELETE CASCADE, kind TEXT NOT NULL, text TEXT, color TEXT NOT NULL DEFAULT 'lav', icon TEXT, img BYTEA, created_at BIGINT NOT NULL);
 CREATE INDEX IF NOT EXISTS bd_m ON board_items(member_id);
 ALTER TABLE members ADD COLUMN IF NOT EXISTS renewed_at BIGINT;
+ALTER TABLE members ADD COLUMN IF NOT EXISTS default_pw INT NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS announcements(id SERIAL PRIMARY KEY, text TEXT NOT NULL, created_at BIGINT NOT NULL, active INT NOT NULL DEFAULT 1, emailed INT NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS plan_requests(id SERIAL PRIMARY KEY, member_id INT NOT NULL REFERENCES members(id) ON DELETE CASCADE, class_id INT NOT NULL REFERENCES classes(id) ON DELETE CASCADE, class2_id INT REFERENCES classes(id) ON DELETE CASCADE, note TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at BIGINT NOT NULL, decided_at BIGINT);
 CREATE INDEX IF NOT EXISTS pr_m ON plan_requests(member_id);
 CREATE TABLE IF NOT EXISTS reminders_sent(booking_id INT PRIMARY KEY REFERENCES bookings(id) ON DELETE CASCADE, sent_at BIGINT NOT NULL);`);
@@ -59,6 +61,9 @@ CREATE TABLE IF NOT EXISTS reminders_sent(booking_id INT PRIMARY KEY REFERENCES 
     for (const [w, t] of [[1,'10:00'],[1,'20:00'],[1,'21:00'],[3,'10:00'],[3,'19:00'],[3,'20:00'],[3,'21:00']])
       await q('INSERT INTO classes(weekday,"time") VALUES($1,$2) ON CONFLICT DO NOTHING', [w, t]);
     await q("INSERT INTO meta VALUES('seed1','1') ON CONFLICT DO NOTHING");
+  }
+  for (const m of await q("SELECT id,name,phone FROM members WHERE username IS NULL AND phone IS NOT NULL ORDER BY id")) { // מנויות שעוד לא הפעילו חשבון: שם משתמש = השם, סיסמה = הטלפון
+    const c = await defaultCreds(m.name, m.phone); if (c) await q('UPDATE members SET username=$1, pw=$2, default_pw=1 WHERE id=$3', [c.username, c.pw, m.id]);
   }
 }
 
@@ -70,8 +75,15 @@ const h = fn => async (req, res) => { try { await fn(req, res); } catch (e) {
   res.status(e.s || (dup ? 409 : fk ? 409 : 500)).json({ error: e.s ? e.message : dup ? 'שם המשתמש כבר קיים במערכת, נא לבחור שם אחר' : fk ? 'אי אפשר למחוק פריט שמשתמשים בו' : 'שגיאה בשרת' }); } };
 const normName = s => String(s || '').trim().replace(/\s+/g, ' ');
 const phoneKey = p => String(p || '').replace(/\D/g, '').slice(-9); // השוואת טלפון בלי קידומת ומקפים
-const normUser = u => String(u || '').trim().toLowerCase();
-const checkCreds = (u, p) => { if (!/^[a-z0-9_.\-א-ת]{3,30}$/.test(u)) throw new E('שם משתמש: 3–30 תווים (אותיות, ספרות, נקודה, מקף או קו תחתון)');
+const normUser = u => String(u || '').trim().replace(/\s+/g, ' ').toLowerCase();
+const phoneDigits = p => { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('972')) d = '0' + d.slice(3); return d; }; // 0521234567 גם כשהוקלד +972 52...
+async function defaultCreds(name, phone, x, selfId = 0) { // כניסה ראשונה: שם משתמש = השם המלא, סיסמה = מספר הטלפון (עד שהמנויה תחליף)
+  if (phoneDigits(phone).length < 9) return null;
+  const base = normUser(name).slice(0, 60); let u = base;
+  for (let i = 2; await one('SELECT 1 x FROM members WHERE username=$1 AND id<>$2', [u, selfId], x); i++) u = base + ' ' + i;
+  return { username: u, pw: hashPw(phoneDigits(phone)) };
+}
+const checkCreds = (u, p) => { if (!/^[a-z0-9_.\- א-ת]{3,40}$/.test(u)) throw new E('שם משתמש: 3–40 תווים (אותיות, ספרות, רווח, נקודה, מקף או קו תחתון)');
   if (String(p || '').length < 6 || p.length > 100) throw new E('הסיסמה חייבת להכיל לפחות 6 תווים'); };
 const hashPw = p => { const s = crypto.randomBytes(16); return s.toString('hex') + ':' + crypto.scryptSync(p, s, 64).toString('hex'); };
 const checkPw = (p, st) => { if (!st) return false; const [s, hx] = st.split(':');
@@ -104,8 +116,8 @@ async function addMember(x, f, list, n) { // list = [{cls,start}] – שיעור
   const plan = list.map(({ cls, start }) => ({ cls, dates: sessionDates(cls, start, n) }));
   for (const p of plan) for (const d of p.dates) if (d >= today() && await booked(x, p.cls.id, d) >= CAP) throw new E(`החוג מלא בתאריך ${d.split('-').reverse().join('/')}`, 409);
   const all = plan.flatMap(p => p.dates).sort(), pending = f.approved === 0;
-  const r = await one('INSERT INTO members(name,phone,username,pw,class_id,class2_id,source,paid,approved,sub_start,sub_end,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING id',
-    [f.name, f.phone || null, f.username || null, f.pw || null, plan[0].cls.id, plan[1] ? plan[1].cls.id : null, f.source, f.paid ? 1 : 0, pending ? 0 : 1, all[0], all[all.length - 1], Date.now()], x);
+  const r = await one('INSERT INTO members(name,phone,username,pw,default_pw,class_id,class2_id,source,paid,approved,sub_start,sub_end,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) RETURNING id',
+    [f.name, f.phone || null, f.username || null, f.pw || null, f.pw ? 1 : 0, plan[0].cls.id, plan[1] ? plan[1].cls.id : null, f.source, f.paid ? 1 : 0, pending ? 0 : 1, all[0], all[all.length - 1], Date.now()], x);
   for (const p of plan) for (const d of p.dates) await insB(x, r.id, p.cls.id, d, epoch(d, p.cls.time), 'regular', pending ? 'pending' : 'booked');
   return r.id;
 }
@@ -223,34 +235,11 @@ app.get('/api/classes', h(async (req, res) => {
     return { id: c.id, weekday: c.weekday, time: c.time, type: c.type, typeId: c.type_id, free: Math.max(0, CAP - Math.max(...ds.map(d => cnt(c.id + '|' + d)))) };
   }));
 }));
-app.post('/api/register', h(async (req, res) => {
-  guard(req);
-  const name = normName(req.body.name), username = normUser(req.body.username), phone = String(req.body.phone || '').replace(/[^\d+\-]/g, '').slice(0, 20);
-  if (name.length < 2 || name.length > 60) throw new E('נא להזין שם מלא');
-  if (phone.replace(/\D/g, '').length < 9) throw new E('נא להזין מספר טלפון תקין');
-  checkCreds(username, req.body.password);
-  const pw = hashPw(req.body.password);
-  const id = await tx(async x => {
-    const cls = await getClass(req.body.classId, x); if (!cls) throw new E('נא לבחור שיעור');
-    const cls2 = req.body.classId2 ? await getClass(req.body.classId2, x) : null;
-    if (req.body.classId2 && (!cls2 || cls2.id === cls.id)) throw new E('השיעור השני לא תקין');
-    return addMember(x, { name, phone, username, pw, source: 'self', approved: 0 }, [{ cls, start: futureStart(cls) }, ...(cls2 ? [{ cls: cls2, start: futureStart(cls2) }] : [])], SESSIONS);
-  });
-  setSession(res, { role: 'member', id }); res.json({ ok: true });
-}));
-app.post('/api/activate', h(async (req, res) => { // מנויה קיימת שהמנהלת הוסיפה בוחרת שם משתמש וסיסמה
-  guard(req);
-  const username = normUser(req.body.username); checkCreds(username, req.body.password);
-  const pk = phoneKey(req.body.phone);
-  const m = pk.length === 9 ? await one("SELECT * FROM members WHERE username IS NULL AND RIGHT(regexp_replace(COALESCE(phone,''),'\\D','','g'),9)=$1 AND name=$2", [pk, normName(req.body.name)]) : null;
-  if (!m) { strike(req); throw new E('לא נמצאה מנויה שממתינה להפעלה עם הפרטים האלה', 401); }
-  await q('UPDATE members SET username=$1, pw=$2 WHERE id=$3', [username, hashPw(req.body.password), m.id]);
-  setSession(res, { role: 'member', id: m.id }); res.json({ ok: true });
-}));
 app.post('/api/login', h(async (req, res) => {
   guard(req);
   const m = await one('SELECT * FROM members WHERE username=$1', [normUser(req.body.username)]);
-  if (!m || !checkPw(req.body.password, m.pw)) { strike(req); throw new E('שם המשתמש או הסיסמה שגויים', 401); }
+  const pw = m && m.default_pw ? phoneDigits(req.body.password) : req.body.password; // סיסמת ברירת המחדל היא הטלפון, גם אם הוקלד עם מקף
+  if (!m || !checkPw(pw, m.pw)) { strike(req); throw new E('שם המשתמש או הסיסמה שגויים', 401); }
   setSession(res, { role: 'member', id: m.id }); res.json({ ok: true });
 }));
 const sameStr = (x, y) => { const a = Buffer.from(String(x || '')), b = Buffer.from(String(y)); return a.length === b.length && crypto.timingSafeEqual(a, b); };
@@ -279,7 +268,8 @@ app.get('/api/me', auth('member'), h(async (req, res) => {
   d.bookings.forEach(b => { b.canRestore = !b.closed && b.status === 'cancelled' && b.starts_at > Date.now() + 3600e3 && d.credits >= 1 && cnt(b.class_id + '|' + b.date) < CAP; });
   d.waitlist = (await q('SELECT w.id,w.class_id,w."date",c."time" FROM waitlist w JOIN classes c ON c.id=w.class_id WHERE w.member_id=$1 ORDER BY w."date"', [m.id])).map(w => ({ ...w, starts_at: epoch(w.date, w.time) }));
   d.notes = await q('SELECT id,"date","time",text,kind,done FROM notes WHERE member_id=$1 ORDER BY "date","time" NULLS FIRST,id', [m.id]);
-  Object.assign(d, { email: m.email, remindHours: m.remind_hours, mailEnabled: MAIL_OK(), canRenew: canRenew(m), renewedAt: m.renewed_at, classId: m.class_id, classId2: m.class2_id });
+  Object.assign(d, { email: m.email, remindHours: m.remind_hours, mailEnabled: MAIL_OK(), canRenew: canRenew(m), renewedAt: m.renewed_at, classId: m.class_id, classId2: m.class2_id, username: m.username, defaultPw: !!m.default_pw });
+  d.announcements = (await q('SELECT id,text,created_at FROM announcements WHERE active=1 ORDER BY id DESC LIMIT 5')).map(a => ({ id: a.id, text: a.text, createdAt: a.created_at }));
   const pr = await one("SELECT * FROM plan_requests WHERE member_id=$1 AND status='pending'", [m.id]); d.planRequest = pr ? { classId: pr.class_id, classId2: pr.class2_id, note: pr.note, createdAt: pr.created_at } : null;
   res.json({ ...d, cancelHours: CANCEL_H });
 }));
@@ -394,7 +384,8 @@ app.post('/api/admin/members', A, h(async (req, res) => { // הוספת מנוי
     const cls2 = req.body.classId2 ? await getClass(req.body.classId2, x) : null;
     if (req.body.classId2 && (!cls2 || cls2.id === cls.id)) throw new E('השיעור השני לא תקין');
     if (await one("SELECT 1 x FROM members WHERE name=$1 AND RIGHT(regexp_replace(COALESCE(phone,''),'\\D','','g'),9)=$2", [name, phoneKey(phone)], x)) throw new E('מנויה עם אותו שם וטלפון כבר קיימת', 409);
-    await addMember(x, { name, phone, source: 'admin', paid: 1 }, [{ cls, start: req.body.startDate }, ...(cls2 ? [{ cls: cls2, start: req.body.startDate }] : [])], n);
+    const cr = await defaultCreds(name, phone, x);
+    await addMember(x, { name, phone, source: 'admin', paid: 1, username: cr.username, pw: cr.pw }, [{ cls, start: req.body.startDate }, ...(cls2 ? [{ cls: cls2, start: req.body.startDate }] : [])], n);
   });
   res.json({ ok: true });
 }));
@@ -429,8 +420,10 @@ app.post('/api/admin/members/:id/approve', A, h(async (req, res) => { // איש�
   });
   res.json({ ok: true });
 }));
-app.post('/api/admin/members/:id/reset', A, h(async (req, res) => { // המנויה תפעיל חשבון מחדש עם שם וטלפון
-  await q('UPDATE members SET username=NULL, pw=NULL WHERE id=$1', [parseInt(req.params.id) || 0]); res.json({ ok: true });
+app.post('/api/admin/members/:id/reset', A, h(async (req, res) => { // חזרה לכניסה הראשונית: שם משתמש = השם, סיסמה = הטלפון
+  const m = await getMember(parseInt(req.params.id) || 0); if (!m) throw new E('לא נמצאה', 404);
+  const c = await defaultCreds(m.name, m.phone, undefined, m.id); if (!c) throw new E('אין מספר טלפון תקין למנויה');
+  await q('UPDATE members SET username=$1, pw=$2, default_pw=1 WHERE id=$3', [c.username, c.pw, m.id]); res.json({ ok: true });
 }));
 async function renewMember(x, m, n) { // חידוש מנוי: עוד אימונים לכל שיעור קבוע, והסטטוס "לא שולם" עד שהמנהלת רושמת תשלום
   let end = m.sub_end;
@@ -544,12 +537,11 @@ app.get('/api/admin/export.csv', A, h(async (req, res) => {
   res.send('\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n'));
 }));
 app.post('/api/notes', auth('member'), h(async (req, res) => { // פתק אישי בלוח: תזכורת או משימה
-  const text = String(req.body.text || '').trim().slice(0, 200), kind = req.body.kind === 'task' ? 'task' : 'reminder', date = req.body.date, time = req.body.time || null;
+  const text = String(req.body.text || '').trim().slice(0, 200), kind = 'reminder', date = req.body.date, time = req.body.time || null;
   if (!text) throw new E('נא לכתוב טקסט'); if (!validDate(date)) throw new E('תאריך לא תקין'); if (time && !validTime(time)) throw new E('שעה לא תקינה');
   if ((await one('SELECT COUNT(*) n FROM notes WHERE member_id=$1', [req.user.id])).n >= 300) throw new E('יש יותר מדי פתקים, נא למחוק ישנים');
   await q('INSERT INTO notes(member_id,"date","time",text,kind,created_at) VALUES($1,$2,$3,$4,$5,$6)', [req.user.id, date, time, text, kind, Date.now()]); res.json({ ok: true });
 }));
-app.post('/api/notes/:id/toggle', auth('member'), h(async (req, res) => { await q('UPDATE notes SET done=1-done WHERE id=$1 AND member_id=$2', [parseInt(req.params.id) || 0, req.user.id]); res.json({ ok: true }); }));
 app.delete('/api/notes/:id', auth('member'), h(async (req, res) => { await q('DELETE FROM notes WHERE id=$1 AND member_id=$2', [parseInt(req.params.id) || 0, req.user.id]); res.json({ ok: true }); }));
 app.post('/api/settings', auth('member'), h(async (req, res) => { // מייל ושעות לפני האימון לתזכורת
   const email = String(req.body.email || '').trim().toLowerCase(), hours = parseInt(req.body.hours) || null;
@@ -593,13 +585,30 @@ app.get('/api/admin/payments', A, h(async (req, res) => { // הכנסות החו
     list: await q('SELECT p.id,p.member_id,p.amount,p."date",m.name FROM payments p JOIN members m ON m.id=p.member_id ORDER BY p."date" DESC,p.id DESC LIMIT 60') });
 }));
 app.delete('/api/admin/payments/:id', A, h(async (req, res) => { await q('DELETE FROM payments WHERE id=$1', [parseInt(req.params.id) || 0]); res.json({ ok: true }); }));
-app.post('/api/password', auth('member'), h(async (req, res) => { // שינוי סיסמה על ידי המתאמנת עצמה
+const changeCreds = h(async (req, res) => { // החלפת שם משתמש ו/או סיסמה על ידי המתאמנת (דורש את הסיסמה הנוכחית)
   guard(req);
-  const m = await getMember(req.user.id), np = String(req.body.password || '');
-  if (!m || !checkPw(req.body.current, m.pw)) { strike(req); throw new E('הסיסמה הנוכחית שגויה', 401); }
-  if (np.length < 6 || np.length > 100) throw new E('הסיסמה החדשה חייבת להכיל לפחות 6 תווים');
-  await q('UPDATE members SET pw=$1 WHERE id=$2', [hashPw(np), m.id]); res.json({ ok: true });
+  const m = await getMember(req.user.id), np = String(req.body.password || ''), nu = req.body.username == null ? m && m.username : normUser(req.body.username);
+  const cur = m && m.default_pw ? phoneDigits(req.body.current) : req.body.current;
+  if (!m || !checkPw(cur, m.pw)) { strike(req); throw new E('הסיסמה הנוכחית שגויה', 401); }
+  if (!np && nu === m.username) throw new E('לא הוזן שינוי');
+  if (np && (np.length < 6 || np.length > 100)) throw new E('הסיסמה החדשה חייבת להכיל לפחות 6 תווים');
+  if (nu !== m.username) { if (!/^[a-z0-9_.\- א-ת]{3,40}$/.test(nu)) throw new E('שם משתמש: 3–40 תווים (אותיות, ספרות, רווח, נקודה, מקף או קו תחתון)');
+    if (await one('SELECT 1 x FROM members WHERE username=$1 AND id<>$2', [nu, m.id])) throw new E('שם המשתמש הזה תפוס, נא לבחור אחר', 409); }
+  await q('UPDATE members SET username=$1, pw=$2, default_pw=$3 WHERE id=$4', [nu, np ? hashPw(np) : m.pw, np ? 0 : m.default_pw, m.id]); res.json({ ok: true });
+});
+app.post('/api/credentials', auth('member'), changeCreds);
+app.post('/api/password', auth('member'), changeCreds);
+// ---- הודעות מהמנהלת לכל המתאמנות, ואפשרות לשלוח גם במייל ----
+app.get('/api/admin/announcements', A, h(async (req, res) => res.json((await q('SELECT id,text,created_at,emailed FROM announcements WHERE active=1 ORDER BY id DESC LIMIT 30')).map(a => ({ id: a.id, text: a.text, createdAt: a.created_at, emailed: a.emailed })))));
+app.post('/api/admin/announcements', A, h(async (req, res) => {
+  const text = String(req.body.text || '').trim().slice(0, 1000); if (text.length < 2) throw new E('נא לכתוב את ההודעה');
+  const wantMail = !!req.body.email; if (wantMail && !MAIL_OK()) throw new E('שליחת המיילים עדיין לא הופעלה באתר', 503);
+  const to = wantMail ? (await q("SELECT DISTINCT email FROM members WHERE email IS NOT NULL AND approved=1")).map(r => r.email) : [];
+  const a = await one('INSERT INTO announcements(text,created_at,emailed) VALUES($1,$2,$3) RETURNING id', [text, Date.now(), to.length]);
+  if (to.length) (async () => { for (const e of to) { try { await sendMail(e, 'הודעה מ-Studio Rina', mailHtml(`<h3 style="margin:0 0 8px">הודעה מ-Studio Rina</h3><p style="white-space:pre-wrap">${escH(text)}</p>`)); } catch (err) { console.warn('announcement mail failed:', err.message); } } })();
+  res.json({ ok: true, id: a.id, recipients: to.length });
 }));
+app.delete('/api/admin/announcements/:id', A, h(async (req, res) => { await q('UPDATE announcements SET active=0 WHERE id=$1', [parseInt(req.params.id) || 0]); res.json({ ok: true }); }));
 app.get('/api/admin/status', A, h(async (req, res) => { // מצב שירות המיילים (לטאב ההגדרות)
   const r = await one('SELECT COUNT(*) FILTER (WHERE email IS NOT NULL AND remind_hours IS NOT NULL) AS withRemind, COUNT(*) FILTER (WHERE email IS NOT NULL) AS withEmail FROM members');
   const sent = await one('SELECT COUNT(*) FILTER (WHERE sent_at>$1) AS day, COUNT(*) AS total FROM reminders_sent', [Date.now() - 864e5]);
