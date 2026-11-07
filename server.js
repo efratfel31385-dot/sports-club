@@ -415,17 +415,25 @@ app.post('/api/admin/members/:id/renew', A, h(async (req, res) => { // חידו�
   });
   res.json({ ok: true });
 }));
-app.get('/api/admin/week', A, h(async (req, res) => { // לוח שבועי (ראשון עד שבת)
-  let start = String(req.query.start || ''); if (!validDate(start)) start = today();
-  start = addDays(start, -wd(start)); const end = addDays(start, 6);
+async function sessionsBetween(start, end) { // כל השיעורים בטווח תאריכים, עם הרשומות, ביטולי סטודיו ורשימת המתנה
   const rows = await q("SELECT b.id,b.class_id,b.\"date\",b.kind,b.attended,m.name FROM bookings b JOIN members m ON m.id=b.member_id WHERE b.status='booked' AND b.\"date\">=$1 AND b.\"date\"<=$2 ORDER BY m.name", [start, end]);
   const closed = new Set((await q('SELECT class_id,"date" FROM closures WHERE "date">=$1 AND "date"<=$2', [start, end])).map(r => r.class_id + '|' + r.date));
   const wl = await q('SELECT class_id,"date",COUNT(*) n FROM waitlist WHERE "date">=$1 AND "date"<=$2 GROUP BY class_id,"date"', [start, end]);
   const sessions = [];
-  for (const c of await q(CLS)) { const d = sessionDates(c, start, 1)[0];
+  for (const c of await q(CLS)) for (let d = sessionDates(c, start, 1)[0]; d <= end; d = addDays(d, 7))
     sessions.push({ classId: c.id, date: d, time: c.time, type: c.type, starts_at: epoch(d, c.time), closed: closed.has(c.id + '|' + d), waiting: (wl.find(w => w.class_id === c.id && w.date === d) || {}).n || 0,
-      people: rows.filter(r => r.class_id === c.id && r.date === d).map(r => ({ id: r.id, name: r.name, kind: r.kind, attended: r.attended })) }); }
-  res.json({ start, end, sessions: sessions.sort((a, b) => a.starts_at - b.starts_at) });
+      people: rows.filter(r => r.class_id === c.id && r.date === d).map(r => ({ id: r.id, name: r.name, kind: r.kind, attended: r.attended })) });
+  return sessions.sort((a, b) => a.starts_at - b.starts_at);
+}
+app.get('/api/admin/week', A, h(async (req, res) => { // לוח שבועי (ראשון עד שבת)
+  let start = String(req.query.start || ''); if (!validDate(start)) start = today();
+  start = addDays(start, -wd(start)); const end = addDays(start, 6);
+  res.json({ start, end, sessions: await sessionsBetween(start, end) });
+}));
+app.get('/api/admin/month', A, h(async (req, res) => { // לוח חודשי: כל השיעורים בחודש (YYYY-MM) עם מספר הרשומות
+  let m = String(req.query.month || ''); if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) m = today().slice(0, 7);
+  const start = m + '-01', y = +m.slice(0, 4), mo = +m.slice(5), end = new Date(Date.UTC(y, mo, 0)).toISOString().slice(0, 10);
+  res.json({ month: m, start, end, max: 6, sessions: await sessionsBetween(start, end) });
 }));
 app.post('/api/admin/close', A, h(async (req, res) => { // ביטול אימון על ידי הסטודיו: כל הרשומות מקבלות זכות השלמה
   const cls = await getClass(req.body.classId), date = req.body.date;
