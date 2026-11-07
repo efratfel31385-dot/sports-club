@@ -12,8 +12,6 @@
 :root{--purple:#8a4f9e;--purple-d:#6f3d82;--orange:#f2a15f;--orange-d:#e48b42;--lav:#f0e9f8;--lav2:#e4d8f2;--peach:#fff0e3;--bg:#fcf9fd;--card:#ffffff;--text:#4a3a5c;--muted:#8b7d9c;--line:#efe7f6;--shadow:0 6px 24px rgba(138,79,158,.08)}
 *{box-sizing:border-box}
 body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:linear-gradient(180deg,#f6effb 0%,#fdf3ea 100%) fixed;color:var(--text);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-header{background:rgba(255,255,255,.75);backdrop-filter:blur(8px);padding:6px 20px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 14px rgba(138,79,158,.07)}
-header img{height:54px;mix-blend-mode:multiply}
 main{max-width:1240px;margin:0 auto;padding:22px 16px}
 .hero{min-height:100vh;background:linear-gradient(rgba(255,255,255,.18),rgba(255,240,227,.28)),url(studio.jpg) center/cover;display:flex;align-items:center;justify-content:center;padding:20px}
 .hero .box{background:rgba(255,255,255,.88);backdrop-filter:blur(10px);color:var(--text);border-radius:26px;padding:24px;width:100%;max-width:440px;box-shadow:0 14px 44px rgba(138,79,158,.18)}
@@ -83,18 +81,60 @@ th{color:var(--muted);font-weight:600;font-size:.84rem}
 .nt .x{background:none;box-shadow:none;color:var(--muted);padding:0 4px;font-size:1.1rem}
 .add{width:100%;background:transparent;color:var(--purple);box-shadow:none;border:1px dashed var(--lav2);padding:5px;font-size:.82rem;margin-top:4px}
 .col .slots{margin:6px 0}.col .slots .sm{font-size:.74rem;padding:3px 8px}
-.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px}
-.mh{text-align:center;color:var(--muted);font-size:.8rem;padding:4px 0}
-.mc{background:var(--lav);border-radius:12px;min-height:88px;padding:4px;cursor:pointer;overflow:hidden;font-size:.74rem}
-.mc:hover{background:var(--lav2)}.mc.out{opacity:.4}.mc.today{box-shadow:0 0 0 2px var(--orange)}
-.dn{font-weight:600;display:flex;justify-content:space-between;align-items:center}
 .od{width:8px;height:8px;border-radius:50%;background:#5cb88a;display:inline-block}
-.pp{display:block;border-radius:8px;padding:1px 5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pp.s{background:var(--purple);color:#fff}.pp.c{background:#ddd;color:#777;text-decoration:line-through}.pp.n{background:var(--peach)}.pp.m{color:var(--muted);padding:0}
-@media(max-width:600px){.mc{min-height:70px;padding:3px}.pp .tx{display:none}.pp{padding:1px 3px;font-size:.68rem}}
 .modal .mb{max-height:88vh;overflow:auto}
 textarea{width:100%;padding:11px 14px;border:1.5px solid var(--lav2);border-radius:14px;font:inherit;background:#fff;color:var(--text)}
 .hide{display:none!important}
+header{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.9);backdrop-filter:blur(10px);padding:8px 22px;display:flex;align-items:center;gap:20px;box-shadow:0 2px 14px rgba(138,79,158,.08)}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--purple);flex:0 0 auto}
+.brand img{height:42px;width:auto;mix-blend-mode:multiply}
+.brand span{font-weight:700;font-size:1.25rem;letter-spacing:.02em;white-space:nowrap}
+#topnav{flex:1;min-width:0}
+.nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.nav::-webkit-scrollbar{display:none}
+.nav button{background:transparent;color:var(--purple);box-shadow:none;padding:8px 16px;white-space:nowrap;font-size:.92rem;display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}
+.nav button:hover{background:var(--lav);transform:none;box-shadow:none}
+.nav button.on{background:linear-gradient(135deg,#b484c6,var(--purple));color:#fff}
+@media(max-width:760px){header{flex-wrap:wrap;padding:6px 12px;gap:4px 10px}.brand{order:1}.brand img{height:36px}.brand span{font-size:1.1rem}#logout{order:2;margin-inline-start:auto}#topnav{order:3;flex:1 0 100%}}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kpi{display:flex;align-items:center;gap:10px;background:linear-gradient(160deg,var(--lav),var(--peach));border-radius:16px;padding:10px 14px;min-width:0}
+.kpi i{width:30px;height:30px;flex:0 0 30px}.kpi i svg{width:100%;height:100%}
+.kpi b{display:block;font-size:1.4rem;line-height:1.1;color:var(--purple);font-weight:600}.kpi b.t{font-size:1rem}
+.kpi span{display:block;font-size:.78rem;color:var(--muted)}
+@media(max-width:700px){.kpis{grid-template-columns:1fr 1fr}}
+.greet{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:14px}.greet h2{margin:0}
+.greet .quote{background:none;padding:0;margin:0;font-size:.92rem;color:var(--muted);text-align:start}
+.calgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+@media(max-width:900px){.calgrid{grid-template-columns:minmax(0,1fr)}}
+.side h3{margin:0 0 10px;color:var(--purple);font-size:1.05rem}
+.next{background:linear-gradient(160deg,var(--lav),var(--peach));border-radius:16px;padding:14px;text-align:center}
+.next b{display:block;font-size:1.15rem;color:var(--purple)}.next span{color:var(--muted);font-size:.88rem}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8rem;color:var(--muted);margin-top:12px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:5px;vertical-align:baseline}
+.cal-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;flex-wrap:wrap}.cal-h h2{margin:0}
+.cal-t{display:flex;align-items:center;gap:8px}
+.ib{width:34px;height:34px;padding:0;border-radius:50%;background:var(--lav);color:var(--purple);box-shadow:none;font-size:1.4rem;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.ib:hover{background:var(--lav2);transform:none;box-shadow:none}
+.seg{display:inline-flex;background:var(--lav);border-radius:99px;padding:3px}
+.seg button{background:transparent;color:var(--purple);padding:5px 14px;font-size:.85rem;box-shadow:none}.seg button:hover{transform:none;box-shadow:none}
+.seg button.on{background:#fff;box-shadow:0 2px 8px rgba(138,79,158,.15)}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.mh{text-align:center;color:var(--muted);font-size:.78rem;font-weight:600;padding:2px 0 4px}
+.mc{background:#fff;border:1px solid var(--lav2);border-radius:12px;min-height:84px;padding:5px 6px;cursor:pointer;overflow:hidden;font-size:.74rem;display:flex;flex-direction:column;gap:3px;transition:border-color .15s,box-shadow .15s}
+.mc:hover{border-color:var(--purple);box-shadow:0 2px 10px rgba(138,79,158,.15)}
+.mc.has{background:linear-gradient(180deg,#fff,#faf6fd)}
+.mc.out{background:transparent;border-color:transparent;opacity:.4}
+.mc.today{border-color:var(--orange);box-shadow:0 0 0 1px var(--orange)}
+.dn{display:flex;align-items:center;gap:5px;font-weight:600;font-size:.82rem;min-height:22px}
+.mc.today .dn>span:first-child{background:var(--orange);color:#fff;border-radius:50%;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center}
+.its{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pp{display:block;border-radius:7px;padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.72rem;line-height:1.35}
+.pp.s{background:var(--purple);color:#fff}
+.pp.a{display:flex;justify-content:space-between;gap:4px;background:#e9dbf1;color:var(--purple);border:1px solid #dcc6e8}
+.pp.a.z{background:transparent;color:#b9aec5;border-color:transparent;padding-block:0}.pp.a.f{background:var(--purple);color:#fff;border-color:var(--purple)}.pp.a.x{background:#eee;color:#999;border-color:#e4e4e4;text-decoration:line-through}
+@media(max-width:600px){.mgrid{gap:3px}.mc{min-height:56px;padding:4px 2px;border-radius:9px;align-items:center}.dn{justify-content:center}.its{flex-direction:row;flex-wrap:wrap;justify-content:center;gap:3px}
+ .pp .tx{display:none}.pp.s,.pp.n,.pp.c{font-size:0;width:7px;height:7px;padding:0;border-radius:50%}.pp.a{padding:1px 5px;font-size:.68rem}.pp.m{display:none}.pp.n{background:var(--orange)}}
+
 
 .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 button.danger{background:linear-gradient(135deg,#e88a9b,#c4566b);box-shadow:0 3px 10px rgba(196,86,107,.3)}
@@ -107,11 +147,6 @@ button.ghost.busy::after,.nav button.busy::after{border-color:var(--lav2);border
 #toasts{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:300;pointer-events:none;padding:0 12px}
 .toast{background:var(--purple);color:#fff;border-radius:99px;padding:10px 22px;box-shadow:0 8px 24px rgba(74,58,92,.3);animation:pop .2s ease-out;max-width:92vw;text-align:center;transition:opacity .3s}
 .toast.err{background:#c4566b}.toast.out{opacity:0}
-.nav{display:flex;gap:4px;overflow-x:auto;background:rgba(255,255,255,.9);backdrop-filter:blur(8px);border-radius:99px;padding:5px;margin-bottom:16px;position:sticky;top:6px;z-index:20;box-shadow:var(--shadow);scrollbar-width:none}
-.nav::-webkit-scrollbar{display:none}
-.nav button{background:transparent;color:var(--purple);box-shadow:none;padding:8px 16px;white-space:nowrap;font-size:.92rem;display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}
-.nav button:hover{background:var(--lav);transform:none;box-shadow:none}
-.nav button.on{background:linear-gradient(135deg,#b484c6,var(--purple));color:#fff}
 .badge{background:var(--orange-d);color:#fff;border-radius:99px;min-width:20px;height:20px;padding:0 6px;font-size:.75rem;display:inline-flex;align-items:center;justify-content:center}
 .empty{text-align:center;padding:22px 10px;color:var(--muted)}.empty svg{width:54px;height:54px}.empty p{margin:8px 0 0}
 .loading{min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:20px}
@@ -122,11 +157,12 @@ input[type=search]{-webkit-appearance:none}
 @keyframes slide{from{left:-40%}to{left:100%}}
 @keyframes pop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.pp.c{background:#eee;color:#999;text-decoration:line-through}.pp.n{background:var(--peach);color:var(--text)}.pp.m{color:var(--muted);padding:0}
 </style>
 </head>
 <body>
 <div id="bar" aria-hidden="true"></div>
-<header><img src="logo.png" alt="Studio Rina"><button class="ghost hide" id="logout">יציאה</button></header>
+<header><a class="brand" href="./" aria-label="Studio Rina, דף הבית"><img src="logo.png" alt=""><span>Studio Rina</span></a><div id="topnav"></div><button class="ghost hide" id="logout">יציאה</button></header>
 <div id="app" aria-live="off"></div>
 <div id="toasts" role="status" aria-live="polite"></div>
 <script>
@@ -213,7 +249,15 @@ const on=(sel,fn)=>$$(sel).forEach(b=>b.onclick=()=>act(b,()=>fn(b)));
 const submit=(sel,errSel,fn)=>{const f=$(sel);f.onsubmit=async e=>{e.preventDefault();
   const b=f.querySelector('button:not([type=button]):not(.link)'),er=$(errSel);er.textContent='';busy(b,true);
   try{await fn()}catch(x){if(x.expired)fail(x);else er.textContent=x.message}finally{busy(b,false)}}};
-const setApp=h=>{const y=window.scrollY;$('#app').innerHTML=h;fixLabels($('#app'));window.scrollTo(0,y)};
+const setApp=h=>{const y=window.scrollY;$('#app').innerHTML=h;$('#topnav').innerHTML='';fixLabels($('#app'));window.scrollTo(0,y)};
+const setTop=h=>{$('#topnav').innerHTML=h;bindNav()};
+const WK=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'],monthName=ym=>new Date(ym+'-01T12:00:00Z').toLocaleDateString('he-IL',{timeZone:'UTC',month:'long',year:'numeric'});
+function monthGrid(ym,cell){
+  const today=ilToday(),first=ym+'-01',[y,mo]=ym.split('-').map(Number),len=new Date(Date.UTC(y,mo,0)).getUTCDate(),off=new Date(first+'T00:00:00Z').getUTCDay(),cells=Math.ceil((off+len)/7)*7,start=addD(first,-off);
+  return '<div class="mgrid">'+WK.map(n=>`<div class="mh">${n}</div>`).join('')+Array.from({length:cells},(_,i)=>{const day=addD(start,i),c=cell(day)||{},it=c.items||[],mx=c.max||3;
+    return `<div class="mc${day.slice(0,7)!==ym?' out':''}${day===today?' today':''}${(c.has??it.length>0)?' has':''}" data-day="${day}" tabindex="0" role="button" aria-label="${esc(fmtDay(day))}${c.aria?', '+esc(c.aria):''}"><div class="dn"><span>${+day.slice(8)}</span>${c.od?'<span class="od" title="יש מקום להשלמה"></span>':''}</div><div class="its">${it.slice(0,mx).join('')}${it.length>mx?`<span class="pp m">+${it.length-mx}</span>`:''}</div></div>`}).join('')+'</div>';
+}
+const bindGrid=fn=>$$('[data-day]').forEach(c=>{c.onclick=()=>fn(c.dataset.day);c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn(c.dataset.day)}}});
 function fixLabels(root){root.querySelectorAll('label:not([for])').forEach(l=>{const c=l.nextElementSibling;
   if(c&&/^(INPUT|SELECT|TEXTAREA)$/.test(c.tagName)){if(!c.id)c.id='f'+(++uid);l.htmlFor=c.id}})}
 const tabOf=list=>{const h=location.hash.slice(1);return list.includes(h)?h:list[0]};
@@ -270,10 +314,14 @@ const bookRow=b=>{const past=b.status==='booked'&&b.starts_at<Date.now();
   return `<div class="row"><span>${esc(fmt(b.starts_at))}${b.type?' · '+esc(b.type):''}${b.kind==='makeup'?'<span class="tag">השלמה</span>':''}</span><span>${b.status==='cancelled'?`<span class="tag x">${b.closed?'בוטל על ידי הסטודיו':'בוטל'}</span>`:past?'<span class="tag">בוצע</span>':''}${b.canCancel?`<button class="sm" data-x="${b.id}">ביטול שיעור</button>`:''}${b.canRestore?`<button class="sm sec" data-r="${b.id}">הפעלה מחדש</button>`:''}</span></div>`};
 function renderMember(){
   const {d,slots}=MD,t=tabOf(MTABS.map(x=>x[0])),now=Date.now();
-  const all=d.bookings.filter(b=>b.status!=='pending'),up=all.filter(b=>b.starts_at>now),old=all.filter(b=>b.starts_at<=now).reverse();
+  const all=d.bookings.filter(b=>b.status!=='pending'),up=all.filter(b=>b.starts_at>now),old=all.filter(b=>b.starts_at<=now).reverse(),comingB=up.filter(b=>b.status==='booked'),nextB=comingB[0],laterB=comingB.slice(1,5);
   const tabs={
-   cal:`<div class="card"><h2>לוח שנה</h2><p class="note">לחצי על יום כדי לראות את האימונים שלו, להוסיף תזכורת או משימה אישית${d.credits<1?'.':`, ולבחור שיעור להשלמה (יש לך ${d.credits}). נקודה ירוקה בלוח מסמנת יום עם מקום פנוי.`}</p>
-     <div class="row"><button class="sm ghost" id="mmp">חודש קודם</button><span><b id="mmt" aria-live="polite"></b> <button class="sm ghost" id="mm0">היום</button></span><button class="sm ghost" id="mmn">חודש הבא</button></div><div id="mm"></div></div>`,
+   cal:`<div class="calgrid"><div class="card"><div class="cal-h"><h2 id="mmt" aria-live="polite"></h2><div class="cal-t"><button class="ib" id="mmp" aria-label="חודש קודם">›</button><button class="ghost sm" id="mm0">היום</button><button class="ib" id="mmn" aria-label="חודש הבא">‹</button></div></div><div id="mm"></div>
+     <div class="legend"><span><i style="background:var(--purple)"></i>אימון</span>${d.credits>=1?'<span><i style="background:#5cb88a"></i>מקום פנוי להשלמה</span>':''}<span><i style="background:#f2a15f"></i>תזכורת או משימה</span></div></div>
+     <aside class="side"><div class="card"><h3>האימון הבא</h3>${nextB?`<div class="next"><b>${esc(fmt(nextB.starts_at))}</b><span>${nextB.type?esc(nextB.type):'אימון קבוע'}${nextB.kind==='makeup'?' · השלמה':''}</span></div>`:empty('אין אימון קרוב','dumbbell')}
+     ${laterB.length?`<h3 style="margin-top:16px">בהמשך</h3>${laterB.map(b=>`<div class="row"><span>${esc(fmt(b.starts_at))}</span></div>`).join('')}`:''}
+     <p class="note" style="margin-top:14px">המנוי עד ${fmtD(d.subEnd)}. ביטול אפשר עד ${d.cancelHours} שעות לפני השיעור, ואז אפשר להשלים אותו ביום אחר שיש בו מקום.${d.credits>=1?` יש לך ${d.credits} להשלמה.`:''}</p>
+     <p class="note" style="margin:6px 0 0">לחצי על יום כדי לראות אימונים, להוסיף תזכורת או משימה, ולבחור שיעור להשלמה.</p></div></aside></div>`,
    mine:`<div class="card"><h2>האימונים שלי</h2><p class="note">שיעור שבוטל אפשר להפעיל מחדש כל עוד יש בו מקום פנוי.</p>
      ${(d.waitlist||[]).map(w=>`<div class="row"><span>${esc(fmt(w.starts_at))}<span class="tag x">ברשימת המתנה</span></span><button class="sm grey" data-wl="${w.id}">יציאה מהרשימה</button></div>`).join('')}
      ${up.map(bookRow).join('')||empty('אין אימונים קרובים. אפשר לחדש מנוי מול המנהלת.','dumbbell')}
@@ -284,13 +332,12 @@ function renderMember(){
      <div><p class="err" id="es" role="alert"></p><button class="sec">שמירה</button> <button type="button" class="ghost sm" id="st">שלחי לי מייל בדיקה</button></div></form>
      <p class="note">לפני מייל בדיקה כדאי לשמור. אם המייל לא מגיע, כדאי לבדוק גם בתיקיית הספאם.</p></div>
      <div class="card"><h2>שינוי סיסמה</h2><form id="fpw" style="max-width:360px">${pwFields()}<p class="err" id="epw" role="alert"></p><button class="sec">שינוי סיסמה</button></form></div>`};
-  setApp(`<main><div class="card"><h2>שלום ${esc(d.name)}</h2><p class="quote">${esc(quote())}</p>
-  <div class="stats"><div class="stat"><i>${ICON.dumbbell}</i><b>${d.remaining}</b><span>אימונים שנותרו</span></div><div class="stat"><i>${ICON.bottle}</i><b>${d.done}</b><span>בוצעו</span></div>
-  <div class="stat"><i>${ICON.mat}</i><b>${d.credits}</b><span>שיעורים להשלמה</span></div>
-  <div class="stat"><i>${ICON.ball}</i><b style="font-size:1.05rem">יום ${DAYS[d.weekday]} ${esc(d.time)}${d.weekday2!=null?`<br>יום ${DAYS[d.weekday2]} ${esc(d.time2)}`:''}${d.type?'<br>'+esc(d.type):''}</b><span>השיבוץ הקבוע</span></div></div>
-  <p class="note">המנוי עד ${fmtD(d.subEnd)}. ביטול אפשר עד ${d.cancelHours} שעות לפני השיעור, ואז אפשר להשלים אותו בכל יום אחר שיש בו מקום פנוי.</p></div>
-  ${navHtml(MTABS,t)}${tabs[t]}</main>`);
-  bindNav();
+  setApp(`<main><div class="card"><div class="greet"><h2>שלום ${esc(d.name)}</h2><p class="quote">${esc(quote())}</p></div>
+  <div class="kpis"><div class="kpi"><i>${ICON.dumbbell}</i><div><b>${d.remaining}</b><span>אימונים שנותרו</span></div></div><div class="kpi"><i>${ICON.bottle}</i><div><b>${d.done}</b><span>בוצעו</span></div></div>
+  <div class="kpi"><i>${ICON.mat}</i><div><b>${d.credits}</b><span>שיעורים להשלמה</span></div></div>
+  <div class="kpi"><i>${ICON.ball}</i><div><b class="t">יום ${DAYS[d.weekday]} ${esc(d.time)}${d.weekday2!=null?` · ${DAYS[d.weekday2]} ${esc(d.time2)}`:''}</b><span>השיבוץ הקבוע${d.type?' · '+esc(d.type):''}</span></div></div></div></div>
+  ${tabs[t]}</main>`);
+  setTop(navHtml(MTABS,t));
   if(t==='cal'){renderMonth(d,slots)}
   if(t==='set'){
     submit('#fs','#es',async()=>{await api('/settings','POST',{email:$('#se').value,hours:$('#sh').value});toast('ההגדרות נשמרו');MD.d.email=$('#se').value.trim()||null;MD.d.remindHours=+$('#sh').value||null});
@@ -316,16 +363,15 @@ const addM=(ym,n)=>{const[y,m]=ym.split('-').map(Number);return new Date(Date.UT
 function renderMonth(d,slots){
   if(d)mwData={d,slots};else({d,slots}=mwData);
   const today=ilToday();if(!mMonth)mMonth=today.slice(0,7);
-  const first=mMonth+'-01',[y,mo]=mMonth.split('-').map(Number),len=new Date(Date.UTC(y,mo,0)).getUTCDate(),off=new Date(first+'T00:00:00Z').getUTCDay(),cells=Math.ceil((off+len)/7)*7,start=addD(first,-off);
   const by={},slot=k=>by[k]??={s:[],n:[],o:0};
   d.bookings.filter(b=>b.status!=='pending').forEach(b=>slot(dayOfMs(b.starts_at)).s.push(b));(d.notes||[]).forEach(n=>slot(n.date).n.push(n));
   if(d.credits>=1)slots.forEach(s=>{if(s.free>0)slot(s.date).o++});
-  $('#mmt').textContent=new Date(first+'T12:00:00Z').toLocaleDateString('he-IL',{timeZone:'UTC',month:'long',year:'numeric'});
-  $('#mm').innerHTML='<div class="mgrid">'+['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'].map(n=>`<div class="mh">${n}</div>`).join('')+Array.from({length:cells},(_,i)=>{
-    const day=addD(start,i),x=by[day]||{s:[],n:[],o:0},items=[...x.s.sort((a,b)=>a.starts_at-b.starts_at).map(b=>`<span class="pp s${b.status==='cancelled'?' c':''}">${esc(hmOf(b.starts_at))}</span>`),...x.n.map(n=>`<span class="pp n">${n.kind==='task'?(n.done?'✅':'☑'):'🔔'}<span class="tx"> ${esc(n.text.slice(0,12))}</span></span>`)];
-    return `<div class="mc${day.slice(0,7)!==mMonth?' out':''}${day===today?' today':''}" data-day="${day}" tabindex="0" role="button" aria-label="${esc(fmtDay(day))}${x.s.length?', יש אימון':''}${x.o?', יש מקום להשלמה':''}"><div class="dn"><span>${+day.slice(8)}</span>${x.o?'<span class="od" title="יש מקום להשלמה"></span>':''}</div>${items.slice(0,3).join('')}${items.length>3?`<span class="pp m">+${items.length-3}</span>`:''}</div>`}).join('')+'</div>';
+  $('#mmt').textContent=monthName(mMonth);
+  $('#mm').innerHTML=monthGrid(mMonth,day=>{const x=by[day]||{s:[],n:[],o:0};
+    return{od:x.o>0,aria:[x.s.length?'יש אימון':'',x.o?'יש מקום להשלמה':''].filter(Boolean).join(', '),
+      items:[...x.s.sort((a,b)=>a.starts_at-b.starts_at).map(b=>`<span class="pp s${b.status==='cancelled'?' c':''}"><span class="tx">${esc(hmOf(b.starts_at))}</span></span>`),...x.n.map(n=>`<span class="pp n">${n.kind==='task'?(n.done?'✅':'☑'):'🔔'}<span class="tx"> ${esc(n.text.slice(0,12))}</span></span>`)]}});
   $('#mmp').onclick=()=>{mMonth=addM(mMonth,-1);renderMonth()};$('#mmn').onclick=()=>{mMonth=addM(mMonth,1);renderMonth()};$('#mm0').onclick=()=>{mMonth=today.slice(0,7);renderMonth()};
-  $$('[data-day]').forEach(c=>{c.onclick=()=>openDay(c.dataset.day);c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openDay(c.dataset.day)}}});
+  bindGrid(openDay);
 }
 function openDay(day){
   mDay=day;const{d,slots}=mwData;if(dayEnt){dayEnt.quiet=true;dayEnt.close()}
@@ -358,7 +404,7 @@ function showLast(ms){return new Promise(res=>{
   const e=openModal(`${iconRow()}<h3>היי, את האחרונה שמבטלת 💜</h3><p>ולכן חשוב שתודיעי לרינה ש${esc(text)}</p><button class="sec" style="width:100%">הבנתי, אעדכן את רינה</button>`,{cls:'c',stat:true,label:'את האחרונה שמבטלת',onClose:()=>res()});
   e.m.querySelector('button').onclick=()=>e.close();});}
 /* ---------- מנהלת ---------- */
-let AD=null,openMem=0,q='';
+let AD=null,openMem=0,q='',calMode='month',calMonth='',openDayA='',dayAEnt=null;
 const nis=n=>'₪'+Number(n).toLocaleString('he-IL');
 const digits=s=>String(s||'').replace(/\D/g,'');
 async function adminView(){
@@ -368,7 +414,7 @@ async function adminView(){
 }
 const isSoon=(m,today)=>m.approved&&m.subEnd&&m.subEnd<=addD(today,14);
 function renderAdmin(){
-  const {ms,cls,types,pay,status}=AD,today=ilToday(),t=tabOf(['sum','mem','week','cls','pay','add','set']);
+  const {ms,cls,types,pay,status}=AD,today=ilToday(),t=tabOf(['sum','cal','mem','cls','pay','add','set']);
   const pend=ms.filter(m=>!m.approved),soon=ms.filter(m=>isSoon(m,today)),unpaid=ms.filter(m=>m.approved&&!m.paid),active=ms.filter(m=>m.approved&&m.remaining>0).length;
   const clsOpts=cls.map(c=>`<option value="${c.id}">${esc(lbl(c))}</option>`).join('');
   const typeOpts=sel=>'<option value="">ללא סוג</option>'+types.map(x=>`<option value="${x.id}" ${x.id==sel?'selected':''}>${esc(x.name)}</option>`).join('');
@@ -383,7 +429,9 @@ function renderAdmin(){
    mem:`<div class="card"><h2>המשתתפות (${ms.length}) <button class="sm ghost" id="ex">ייצוא לאקסל</button></h2>
      <input type="search" id="q" value="${esc(q)}" placeholder="חיפוש לפי שם או טלפון" aria-label="חיפוש משתתפת" style="margin-bottom:10px">
      <div class="tabs" id="fl">${[['all','הכול'],['unpaid','לא שילמו'],['soon','מסתיימות בקרוב'],['pending','ממתינות לאישור']].map(([k,x])=>`<button data-f="${k}" class="${flt===k?'on':''}">${x}</button>`).join('')}</div><div id="mt"></div></div>`,
-   week:`<div class="card"><h2>לוח שבועי</h2><div class="row"><button class="sm ghost" id="wp">שבוע קודם</button><b id="wt" aria-live="polite"></b><button class="sm ghost" id="wn">שבוע הבא</button></div><div id="wk"></div></div>`,
+   cal:`<div class="card"><div class="cal-h"><h2 id="ct" aria-live="polite"></h2><div class="cal-t"><div class="seg" role="group" aria-label="תצוגה"><button data-cm="month" class="${calMode==='month'?'on':''}">חודשי</button><button data-cm="week" class="${calMode==='week'?'on':''}">שבועי</button></div>
+     <button class="ib" id="cp" aria-label="הקודם">›</button><button class="ghost sm" id="c0">היום</button><button class="ib" id="cn" aria-label="הבא">‹</button></div></div><div id="cv"></div>
+     <div class="legend"><span><i style="background:#e9dbf1;border:1px solid #dcc6e8"></i>יש רשומות</span><span><i style="background:var(--purple)"></i>שיעור מלא</span><span><i style="background:#f6f3f8;border:1px solid #ddd"></i>אין רשומות</span><span>המספר ליד כל שעה: כמה רשומות מתוך 6. לחיצה על יום פותחת את השמות והנוכחות.</span></div></div>`,
    cls:`<div class="card"><h2>סוגי אימון</h2>
      ${types.map(x=>`<div class="row"><span>${esc(x.name)}</span><button class="sm grey" data-td="${x.id}">מחיקה</button></div>`).join('')||empty('עוד לא הוגדרו סוגי אימון (למשל פילאטיס, יוגה, אירובי).','ball')}
      <form id="ft" class="grid2"><div><label>שם סוג אימון</label><input id="tn" required></div><div><p class="err" id="et" role="alert"></p><button>הוספת סוג</button></div></form></div>
@@ -409,8 +457,8 @@ function renderAdmin(){
      <div class="row"><span>תזכורות שנשלחו בסך הכול</span><b>${status.sentTotal}</b></div>
      ${status.mailEnabled?'':'<p class="note">כדי להפעיל: להגדיר ב-Render את BREVO_API_KEY ואת MAIL_FROM.</p>'}
      <p class="note">התזכורות נשלחות רק כשהשרת ער. לכן כדאי שירות ניטור חיצוני שפונה ל-/healthz כל 5 דקות.</p></div>`};
-  setApp(`<main>${navHtml([['sum','סיכום',0],['mem','משתתפות',pend.length],['week','לוח שבועי',0],['cls','שיעורים',0],['pay','תשלומים',unpaid.length],['add','הוספת מנויה',0],['set','הגדרות',0]],t)}${tabs[t]}</main>`);
-  bindNav();bindAdmin(t);
+  setApp(`<main>${tabs[t]}</main>`);setTop(navHtml([['sum','סיכום',0],['cal','לוח',0],['mem','משתתפות',pend.length],['cls','שיעורים',0],['pay','תשלומים',unpaid.length],['add','הוספת מנויה',0],['set','הגדרות',0]],t));
+  bindAdmin(t);
   if(openMem){const id=openMem;openMem=0;memModal(id)}
 }
 function rowsHtml(){
@@ -458,7 +506,12 @@ function bindAdmin(t){
     $$('[data-f]').forEach(b=>b.onclick=()=>{flt=b.dataset.f;$$('[data-f]').forEach(x=>x.classList.toggle('on',x===b));paint()});
     $('#ex').onclick=()=>{location.href='/api/admin/export.csv'};
   }
-  if(t==='week'){$('#wp').onclick=()=>loadWeek(addD(wkStart,-7));$('#wn').onclick=()=>loadWeek(addD(wkStart,7));loadWeek(wkStart||ilToday()).catch(fail)}
+  if(t==='cal'){
+    $$('[data-cm]').forEach(b=>b.onclick=()=>{calMode=b.dataset.cm;$$('[data-cm]').forEach(x=>x.classList.toggle('on',x===b));loadCal().catch(fail)});
+    $('#cp').onclick=()=>act($('#cp'),()=>stepCal(-1));$('#cn').onclick=()=>act($('#cn'),()=>stepCal(1));
+    $('#c0').onclick=()=>act($('#c0'),()=>{calMonth='';wkStart='';return loadCal()});
+    loadCal().catch(fail);
+  }
   if(t==='cls'){
     submit('#fc','#ec',async()=>{await api('/admin/classes','POST',{weekday:+$('#cw').value,time:$('#ct').value,typeId:$('#cy').value||null});await reload('השיעור נוסף')});
     submit('#ft','#et',async()=>{await api('/admin/types','POST',{name:$('#tn').value});await reload('סוג האימון נוסף')});
@@ -473,14 +526,38 @@ function bindAdmin(t){
     submit('#fpw','#epw',async()=>{const f=$('#fpw'),v=pwVals(f,8);await api('/admin/password','POST',{current:v.cur,password:v.np});f.reset();toast('הסיסמה עודכנה')});
   }
 }
+const sessBlock=s=>`<div class="sess${s.closed?' closed':''}"><div class="row"><span><b>${esc(s.time)}</b>${s.type?' · '+esc(s.type):''} · ${s.people.length}/6${s.waiting?` · ${s.waiting} ממתינות`:''}</span>${s.closed?`<button class="sm ghost" data-ro="${s.classId}|${s.date}">ביטול הביטול</button>`:`<button class="sm grey" data-cl="${s.classId}|${s.date}">ביטול אימון</button>`}</div>${s.closed?'<span class="tag x">בוטל על ידי הסטודיו</span>':s.people.map(p=>`<label class="att"><input type="checkbox" data-at="${p.id}" ${p.attended?'checked':''}> ${esc(p.name)}${p.kind==='makeup'?'<span class="tag">השלמה</span>':''}</label>`).join('')||'<span class="note">אין רשומות</span>'}</div>`;
+function bindSessions(root){ // נוכחות, ביטול אימון והחזרתו, בתוך אזור נתון (חלונית יום או תצוגה שבועית)
+  const all=(sel,fn)=>root.querySelectorAll(sel).forEach(b=>b.onclick=()=>act(b,()=>fn(b)));
+  root.querySelectorAll('[data-at]').forEach(c=>c.onchange=()=>act(c,async()=>{try{await api('/admin/attendance','POST',{id:+c.dataset.at,attended:c.checked})}catch(x){c.checked=!c.checked;throw x}}));
+  all('[data-cl]',async b=>{if(!await confirmBox('ביטול אימון','לבטל את האימון? כל הרשומות יקבלו זכות להשלמה.','ביטול אימון',true))return;const[c,d]=b.dataset.cl.split('|');await api('/admin/close','POST',{classId:+c,date:d});toast('האימון בוטל');if(calMode==='month')openDayA=d;await adminView()});
+  all('[data-ro]',async b=>{const[c,d]=b.dataset.ro.split('|');await api('/admin/reopen','POST',{classId:+c,date:d});toast('האימון הוחזר');if(calMode==='month')openDayA=d;await adminView()});
+}
+async function stepCal(n){if(calMode==='week')await loadWeek(addD(wkStart||ilToday(),7*n));else{calMonth=addM(calMonth||ilToday().slice(0,7),n);await loadCal()}}
+async function loadCal(){
+  if(calMode==='week')return loadWeek(wkStart||ilToday());
+  const r=await api('/admin/month?month='+(calMonth||ilToday().slice(0,7)));if(!$('#cv'))return;
+  calMonth=r.month;AM=r;$('#ct').textContent=monthName(r.month);
+  const by={};r.sessions.forEach(x=>(by[x.date]??=[]).push(x));
+  $('#cv').innerHTML=monthGrid(r.month,day=>{const ss=by[day]||[];
+    return{max:4,has:ss.some(x=>x.closed||x.people.length),aria:ss.map(x=>x.closed?`${x.time} בוטל`:`${x.time}, ${x.people.length} רשומות`).join('; '),
+      items:ss.map(x=>{const n=x.people.length,c=x.closed?'x':n===0?'z':n>=r.max?'f':'';return `<span class="pp a ${c}"><span class="tx">${esc(x.time)}</span>${n||x.closed?`<b>${x.closed?'בוטל':n+'/'+r.max}</b>`:''}</span>`})}});
+  bindGrid(openDayAdmin);
+  if(openDayA){const d=openDayA;openDayA='';openDayAdmin(d)}
+}
+let AM=null;
+function openDayAdmin(day){
+  if(!AM)return;if(dayAEnt){dayAEnt.quiet=true;dayAEnt.close()}
+  const ss=AM.sessions.filter(x=>x.date===day),total=ss.filter(x=>!x.closed).reduce((a,x)=>a+x.people.length,0);
+  const e=openModal(`<h3 style="text-align:center">${esc(fmtDay(day))}</h3>${ss.length?`<p class="note" style="text-align:center">${ss.length} שיעורים · ${total} רשומות</p>`+ss.map(sessBlock).join(''):empty('אין שיעורים ביום הזה.','mat')}<button type="button" class="link" data-n>סגירה</button>`,{label:fmtDay(day),focus:false});
+  dayAEnt=e;e.m.querySelector('[data-n]').onclick=()=>e.close();bindSessions(e.m);
+}
 async function loadWeek(start){
-  const w=await api('/admin/week?start='+start);wkStart=w.start;if(!$('#wk'))return;
+  const w=await api('/admin/week?start='+start);wkStart=w.start;if(!$('#cv'))return;
   const by={};w.sessions.forEach(s=>(by[s.date]??=[]).push(s));
-  $('#wt').textContent=fmtD(w.start)+' – '+fmtD(w.end);
-  $('#wk').innerHTML=Array.from({length:7},(_,i)=>addD(w.start,i)).map(d=>`<div class="day"><b>${esc(fmtDay(d))}</b>${(by[d]||[]).map(s=>`<div class="sess${s.closed?' closed':''}"><div class="row"><span><b>${esc(s.time)}</b>${s.type?' · '+esc(s.type):''} · ${s.people.length}/6${s.waiting?` · ${s.waiting} ממתינות`:''}</span>${s.closed?`<button class="sm ghost" data-ro="${s.classId}|${s.date}">ביטול הביטול</button>`:`<button class="sm grey" data-cl="${s.classId}|${s.date}">ביטול אימון</button>`}</div>${s.closed?'<span class="tag x">בוטל על ידי הסטודיו</span>':s.people.map(p=>`<label class="att"><input type="checkbox" data-at="${p.id}" ${p.attended?'checked':''}> ${esc(p.name)}${p.kind==='makeup'?'<span class="tag">השלמה</span>':''}</label>`).join('')||'<span class="note">אין רשומות</span>'}</div>`).join('')||'<div class="note">אין שיעורים ביום הזה</div>'}</div>`).join('');
-  $$('[data-at]').forEach(c=>c.onchange=()=>act(c,async()=>{try{await api('/admin/attendance','POST',{id:+c.dataset.at,attended:c.checked})}catch(x){c.checked=!c.checked;throw x}}));
-  on('[data-cl]',async b=>{if(!await confirmBox('ביטול אימון','לבטל את האימון? כל הרשומות יקבלו זכות להשלמה.','ביטול אימון',true))return;const[c,d]=b.dataset.cl.split('|');await api('/admin/close','POST',{classId:+c,date:d});toast('האימון בוטל');await adminView()});
-  on('[data-ro]',async b=>{const[c,d]=b.dataset.ro.split('|');await api('/admin/reopen','POST',{classId:+c,date:d});toast('האימון הוחזר');await adminView()});
+  $('#ct').textContent=fmtD(w.start)+' – '+fmtD(w.end);
+  $('#cv').innerHTML=Array.from({length:7},(_,i)=>addD(w.start,i)).map(d=>`<div class="day"><b>${esc(fmtDay(d))}</b>${(by[d]||[]).map(sessBlock).join('')||'<div class="note">אין שיעורים ביום הזה</div>'}</div>`).join('');
+  bindSessions($('#cv'));
 }
 function pwView(forced){
   cur=null;$('header').classList.remove('hide');$('#logout').classList.remove('hide');
