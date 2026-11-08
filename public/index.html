@@ -182,7 +182,11 @@ details.hist{margin-top:14px}details.hist summary{cursor:pointer;color:var(--pur
 .lp-nav a{position:relative;padding:9px 13px;color:var(--ink);text-decoration:none;font-weight:500;cursor:pointer;transition:color .2s}
 .lp-nav a::after{content:"";position:absolute;inset-inline:13px;bottom:3px;height:2px;background:var(--purple);transform:scaleX(0);transform-origin:right;transition:transform .28s ease}
 .lp-nav a:hover{color:var(--purple-d)}.lp-nav a:hover::after{transform:scaleX(1)}
-.lp-hero{min-height:76vh;display:flex;align-items:center;background:linear-gradient(to left,rgba(35,18,48,.84) 0%,rgba(35,18,48,.5) 55%,rgba(35,18,48,.18) 100%),url(studio.jpg) center/cover #3d2150;color:#fff;padding:70px 7vw 90px}
+.lp-hero{position:relative;overflow:hidden;min-height:78vh;display:flex;align-items:center;color:#fff;padding:70px 7vw 96px;background:#3d2150;--gx:50%;--gy:50%;--mx:0;--my:0;isolation:isolate}
+.lp-bg{position:absolute;inset:-30px;z-index:-3;background:url(studio.jpg) center/cover #3d2150;transform:scale(1.04) translate(calc(var(--mx)*-16px),calc(var(--my)*-12px));transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.lp-ov{position:absolute;inset:0;z-index:-2;background:linear-gradient(to left,rgba(35,18,48,.84) 0%,rgba(35,18,48,.5) 55%,rgba(35,18,48,.18) 100%)}
+.lp-spot{position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity .5s;background:radial-gradient(circle 340px at var(--gx) var(--gy),rgba(20,8,30,0) 0%,rgba(20,8,30,.55) 100%);pointer-events:none}
+@media(hover:hover){.lp-hero:hover .lp-spot{opacity:1}.lp-hero:hover .lp-bg{transform:scale(1.1) translate(calc(var(--mx)*-16px),calc(var(--my)*-12px))}}
 .lp-hero-in{max-width:620px}
 .lp-hero-in>*{animation:lpUp .8s ease both}.lp-hero-in>:nth-child(2){animation-delay:.1s}.lp-hero-in>:nth-child(3){animation-delay:.2s}.lp-hero-in>:nth-child(4){animation-delay:.3s}
 .lp-kicker{font-size:.9rem;letter-spacing:.14em;color:#f3d9bd;font-weight:600;margin:0 0 6px}
@@ -214,13 +218,35 @@ details.hist{margin-top:14px}details.hist summary{cursor:pointer;color:var(--pur
 .lp-chip i{font-style:normal;font-weight:400;color:var(--muted);margin-inline-start:6px;transition:color .2s}
 .lp-chip:hover{background:var(--purple);color:#fff;border-color:var(--purple);transform:translateY(-3px)}.lp-chip:hover i{color:#eadcf2}
 .lp-types{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px;align-items:center}.lp-types span{color:var(--muted);font-size:.9rem}
-.lp-prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
-.lp-price{background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px 26px;transition:transform .22s,box-shadow .22s,border-color .22s}
-.lp-price:first-child{background:var(--peach);border-color:var(--peach2)}
-.lp-price:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(60,35,80,.15);border-color:var(--purple)}
-.lp-price h3{font-size:1.05rem;color:var(--muted);font-weight:600;margin:0 0 12px}
-.lp-price b{display:block;font-size:2rem;color:var(--purple-d);line-height:1.2;margin-bottom:8px}
-.lp-price span{color:var(--muted);font-size:.9rem}
+.lp-photo{position:relative;aspect-ratio:4/3;border-radius:20px;overflow:hidden;background:url(studio.jpg) center/cover #5f3475;box-shadow:0 14px 36px rgba(60,35,80,.2);cursor:default}
+.lp-photo::before{content:"";position:absolute;inset:0;background:rgba(35,18,48,0);transition:background .45s}
+.lp-photo{transition:transform .5s ease,box-shadow .5s ease}.lp-photo:hover{transform:translateY(-4px);box-shadow:0 22px 50px rgba(60,35,80,.3)}
+.lp-photo:hover::before{background:rgba(35,18,48,.5)}
+.lp-photo span{position:absolute;inset-inline:0;bottom:0;padding:18px 20px;color:#fff;font-weight:700;font-size:1.2rem;transform:translateY(100%);transition:transform .45s ease;background:linear-gradient(transparent,rgba(20,8,30,.6))}
+.lp-photo:hover span{transform:none}
+.lp-prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:20px;align-items:stretch;padding-top:14px}
+.lp-plan{position:relative;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:20px;padding:30px 26px 26px;transition:transform .25s,box-shadow .25s,border-color .25s}
+.lp-plan:hover{transform:translateY(-8px);box-shadow:0 22px 50px rgba(60,35,80,.16);border-color:var(--lav2)}
+.lp-plan.feat{border:2px solid var(--purple);box-shadow:0 16px 40px rgba(95,52,117,.16)}
+.lp-plan.feat:hover{border-color:var(--purple-d)}
+.lp-badge{position:absolute;top:-13px;inset-inline-start:50%;transform:translateX(50%);background:var(--purple);color:#fff;padding:3px 16px;border-radius:99px;font-size:.78rem;font-weight:700;white-space:nowrap}
+[dir=rtl] .lp-badge{transform:translateX(50%)}
+.lp-plan h3{font-size:1.1rem;font-weight:700;margin:0 0 14px}
+.lp-amt{display:flex;align-items:baseline;gap:8px;min-height:3.4rem}
+.lp-amt b{font-size:2.9rem;line-height:1;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.lp-amt .cur{font-size:1.4rem;font-weight:700;margin-inline-end:2px;vertical-align:top;position:relative;top:-.9rem;color:var(--purple-d)}
+.lp-amt .per{color:var(--muted);font-size:.95rem}
+.lp-pn{color:var(--muted);font-size:.9rem;margin:6px 0 20px;min-height:1.4em}
+.lp-pb{display:block;text-align:center;padding:11px 18px;border-radius:12px;border:2px solid var(--purple);color:var(--purple-d);font-weight:700;text-decoration:none;transition:background .2s,color .2s,transform .2s,box-shadow .2s;cursor:pointer}
+.lp-pb:hover{background:var(--purple);color:#fff;transform:translateY(-2px);box-shadow:0 8px 18px rgba(95,52,117,.28)}
+.lp-pb.f{background:var(--purple);color:#fff}.lp-pb.f:hover{background:var(--purple-d);border-color:var(--purple-d)}
+.lp-feat{list-style:none;margin:22px 0 0;padding:22px 0 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:11px}
+.lp-feat li{display:flex;gap:10px;align-items:flex-start;font-size:.93rem;line-height:1.45}
+.lp-feat svg{flex:0 0 20px;width:20px;height:20px;margin-top:1px}
+.lp-nav a.on{color:var(--purple-d)}.lp-nav a.on::after{transform:scaleX(1)}
+.lp-btn{position:relative;overflow:hidden}
+.lp-btn::after{content:"";position:absolute;top:0;bottom:0;width:60%;left:-80%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);transition:left .6s}
+.lp-btn:hover::after{left:130%}
 .lp-contact{background:var(--purple-d);color:#fff;border-radius:22px;padding:46px 42px;display:grid;grid-template-columns:1.3fr 1fr;gap:30px;align-items:center}
 .lp-contact h2{color:#fff;margin:0 0 10px}.lp-contact p{margin:0;color:#eadcf2;line-height:1.7}
 .lp-contact .lp-btn:hover{background:var(--orange)}
@@ -270,6 +296,15 @@ ICON.star=`<svg viewBox="0 0 48 48"><g ${G}><path d="M24 4l5.5 14.5L44 24l-14.5 
 /* ---------- כניסה / הרשמה ---------- */
 /* ---------- דף ראשי ---------- */
 const waHref=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('0'))d='972'+d.slice(1);return d?'https://wa.me/'+d:''};
+const CHECK='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#efe6f5"/><path d="M5.5 10.5l3 3 6-6.5" stroke="#7d4a93" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function planCard(p,i,wa,tel){
+  const m=/^(\d[\d,.]*)\s*₪?\s*(.*)$/.exec(p.price||''),feat=!!p.badge;
+  const cta=wa?`<a class="lp-pb${feat?' f':''}" href="${esc(wa)}?text=${encodeURIComponent('היי רינה, אני מתעניינת במסלול: '+p.name)}" target="_blank" rel="noopener noreferrer">להצטרפות</a>`:`<a class="lp-pb${feat?' f':''}" href="#" data-sc="contact">להצטרפות</a>`;
+  return `<div class="lp-plan rv${feat?' feat':''}" style="--d:${i*.08}s">${p.badge?`<span class="lp-badge">${esc(p.badge)}</span>`:''}<h3>${esc(p.name)}</h3>
+  <div class="lp-amt">${m?`<span dir="ltr"><span class="cur">₪</span><b>${esc(m[1])}</b></span>${m[2]?`<span class="per">/ ${esc(m[2].replace(/^ל/,'ל'))}</span>`:''}`:`<b>${esc(p.price)}</b>`}</div>
+  ${p.note?`<p class="lp-pn">${esc(p.note)}</p>`:'<p class="lp-pn">&nbsp;</p>'}${cta}
+  <ul class="lp-feat">${(p.features||[]).map(f=>`<li>${CHECK}<span>${esc(f)}</span></li>`).join('')}</ul></div>`;
+}
 async function landingView(){
   cur=null;if(location.hash)history.replaceState(null,'',location.pathname);
   $('header').classList.add('hide');$('#logout').classList.add('hide');
@@ -278,19 +313,23 @@ async function landingView(){
   const days=DAYS.map((d,i)=>({d,cl:pub.classes.filter(x=>x.weekday===i).sort((a,b)=>a.time.localeCompare(b.time))})).filter(x=>x.cl.length);
   setApp(`<div class="lp"><div class="lp-h"><a class="lp-brand" data-sc="top" href="#" aria-label="Studio Rina"><img src="logo.png" alt="Studio Rina"></a>
   <nav class="lp-nav" aria-label="ניווט"><a href="#" data-sc="about">על הסטודיו</a><a href="#" data-sc="sched">שיעורים</a><a href="#" data-sc="prices">מחירים</a><a href="#" data-sc="contact">יצירת קשר</a></nav><button id="lpin">כניסת מתאמנות</button></div>
-  <section class="lp-hero" id="lp-top"><div class="lp-hero-in"><p class="lp-kicker">סטודיו לכושר ולחוגי ספורט</p><h1>Studio Rina</h1><p class="lp-tag">${esc(c.tagline)}</p>
+  <section class="lp-hero" id="lp-top"><div class="lp-bg"></div><div class="lp-ov"></div><div class="lp-spot"></div><div class="lp-hero-in"><p class="lp-kicker">סטודיו לכושר ולחוגי ספורט</p><h1>Studio Rina</h1><p class="lp-tag">${esc(c.tagline)}</p>
   <div class="lp-cta"><button class="lp-btn" id="lpin2">כניסת מתאמנות</button><a class="lp-btn2" href="#" data-sc="contact">יצירת קשר</a></div></div></section>
   <div class="lp-facts rv"><div><b>עד 6</b><span>מתאמנות בכל אימון</span></div><div><b>3 חודשים</b><span>מנוי, עם המשך בלחיצה</span></div><div><b>12 שעות</b><span>לביטול והשלמה בהמשך</span></div></div>
-  <section class="lp-sec" id="lp-about"><p class="lp-label rv">01</p><h2 class="rv">על הסטודיו</h2><div class="lp-about"><div class="lp-ic rv">${['dumbbell','mat','ball','bottle'].map(k=>ICON[k]).join('')}</div><p class="rv" style="--d:.1s">${esc(c.about)}</p></div></section>
+  <section class="lp-sec" id="lp-about"><p class="lp-label rv">01</p><h2 class="rv">על הסטודיו</h2><div class="lp-about"><div class="rv"><div class="lp-photo" role="img" aria-label="האולם של Studio Rina"><span>Studio Rina</span></div><div class="lp-ic">${['dumbbell','mat','ball','bottle'].map(k=>ICON[k]).join('')}</div></div><p class="rv" style="--d:.1s">${esc(c.about)}</p></div></section>
   <section class="lp-sec" id="lp-sched"><p class="lp-label rv">02</p><h2 class="rv">שיעורים קבועים</h2>
   ${days.map((x,i)=>`<div class="lp-day rv" style="--d:${i*.05}s"><b>יום ${x.d}</b><div class="lp-times">${x.cl.map(k=>`<span class="lp-chip">${esc(k.time)}${k.type?`<i>${esc(k.type)}</i>`:''}</span>`).join('')}</div></div>`).join('')||'<p class="note">לוח השיעורים יתפרסם בקרוב.</p>'}
   <p class="note rv" style="margin-top:14px">מקומות פנויים והרשמה לשיעורים מתבצעים בכניסה לאתר, אחרי שרינה מצרפת אותך.</p></section>
-  <section class="lp-sec" id="lp-prices"><p class="lp-label rv">03</p><h2 class="rv">מחירים</h2><div class="lp-prices">${(c.prices||[]).map((p,i)=>`<div class="lp-price rv" style="--d:${i*.08}s"><h3>${esc(p.name)}</h3><b>${esc(p.price)}</b>${p.note?`<span>${esc(p.note)}</span>`:''}</div>`).join('')}</div></section>
+  <section class="lp-sec" id="lp-prices"><p class="lp-label rv">03</p><h2 class="rv">מחירים</h2><div class="lp-prices">${(c.prices||[]).map((p,i)=>planCard(p,i,wa,tel)).join('')}</div></section>
   <section class="lp-sec" id="lp-contact"><div class="lp-contact rv"><div><p class="lp-label" style="color:#f3d9bd">04</p><h2>רוצה להצטרף?</h2><p>ההצטרפות מתבצעת מול רינה. אחרי שתצורפי לשיעור תוכלי להיכנס לאתר, לראות את האימונים, לבטל ולהשלים.</p>${c.address?`<p class="lp-addr">${esc(c.address)}</p>`:''}</div>
   <div class="lp-cbtns">${tel?`<a class="lp-btn" href="tel:${esc(tel)}">להתקשר לרינה <span dir="ltr">&nbsp;${esc(c.phone)}</span></a>`:''}${wa?`<a class="lp-btn2" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">וואטסאפ</a>`:''}${tel||wa?'':'<p>אפשר לפנות לרינה ישירות בסטודיו.</p>'}<button class="lp-btn2" id="lpin3">כבר מתאמנת? כניסה</button></div></div></section>
   <footer class="lp-f"><span>© Studio Rina</span><button id="lpadm">כניסת מנהלת</button></footer></div>`);
   $$('[data-sc]').forEach(a=>a.onclick=e=>{e.preventDefault();const k=a.dataset.sc;(k==='top'?document.body:$('#lp-'+k)).scrollIntoView({behavior:'smooth',block:'start'})});
   ['lpin','lpin2','lpin3'].forEach(id=>$('#'+id).onclick=()=>authView());$('#lpadm').onclick=()=>authView(true);
+  const hero=$('.lp-hero');
+  hero.addEventListener('mousemove',e=>{const r=hero.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;hero.style.setProperty('--gx',x+'px');hero.style.setProperty('--gy',y+'px');hero.style.setProperty('--mx',(x/r.width-.5).toFixed(3));hero.style.setProperty('--my',(y/r.height-.5).toFixed(3))});
+  hero.addEventListener('mouseleave',()=>{hero.style.setProperty('--mx',0);hero.style.setProperty('--my',0)});
+  if('IntersectionObserver' in window){const links=$$('.lp-nav a'),so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle('on','lp-'+a.dataset.sc===e.target.id))}),{rootMargin:'-45% 0px -50% 0px'});$$('.lp-sec').forEach(n=>so.observe(n))}
   const rv=$$('.rv');if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.1});rv.forEach(n=>io.observe(n))}else rv.forEach(n=>n.classList.add('in'));
 }
 async function authView(openAdmin){
@@ -550,7 +589,7 @@ function renderAdmin(){
    site:`<div class="card"><h2>הדף הראשי של האתר</h2><p class="note">זה הדף שרואים כשנכנסים לאתר לפני ההתחברות. לוח השיעורים בו נלקח אוטומטית מהשיעורים הקבועים. <a href="/?home=1" target="_blank" rel="noopener" style="color:var(--purple)">לצפייה בדף</a></p>
      <form id="fs2" style="max-width:640px"><label>משפט פתיחה (מתחת לשם הסטודיו)</label><input id="st" maxlength="100" value="${esc(site.tagline)}"><label>על הסטודיו</label><textarea id="sa" rows="5" maxlength="1200">${esc(site.about)}</textarea>
      <div class="grid2"><div><label>טלפון ליצירת קשר (גם לוואטסאפ)</label><input id="sp" type="tel" maxlength="20" value="${esc(site.phone)}" dir="ltr" style="text-align:right"></div><div><label>כתובת (אופציונלי)</label><input id="sd" maxlength="120" value="${esc(site.address)}"></div></div>
-     <label>מחירים: שורה לכל מחיר, בפורמט <b>שם | מחיר | הערה</b></label><textarea id="sx" rows="5">${esc(site.prices.map(p=>[p.name,p.price,p.note].join(' | ').replace(/( \| )+$/,'')).join('\n'))}</textarea>
+     <label>מסלולי מחיר: שורה לכל מסלול, בפורמט <b>שם [תווית] | מחיר | הערה | יתרון ; יתרון ; יתרון</b></label><textarea id="sx" rows="7" dir="rtl">${esc(site.prices.map(p=>[p.name+(p.badge?` [${p.badge}]`:''),p.price,p.note,(p.features||[]).join(' ; ')].join(' | ')).join('\n'))}</textarea><p class="note">התווית (למשל [הכי משתלם]) מסמנת מסלול מודגש. אפשר להשאיר הערה ויתרונות ריקים.</p>
      <p class="err" id="es2" role="alert"></p><button class="sec">שמירה</button></form></div>`,
    cls:`<div class="card"><h2>סוגי אימון</h2>
      ${types.map(x=>`<div class="row"><span>${esc(x.name)}</span><button class="sm grey" data-td="${x.id}">מחיקה</button></div>`).join('')||empty('עוד לא הוגדרו סוגי אימון (למשל פילאטיס, יוגה, אירובי).','ball')}
