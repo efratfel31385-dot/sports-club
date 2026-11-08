@@ -78,15 +78,16 @@ header{position:sticky;top:0;z-index:40;background:#fff;border-top:3px solid var
 .seg button.on{background:#fff;color:var(--purple-d);box-shadow:0 1px 3px rgba(60,35,80,.12)}
 /* מספרים */
 .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.kpi{background:var(--lav);border-radius:14px;padding:14px 16px;min-width:0}
+.kpi{background:var(--lav);border-radius:14px;padding:14px 16px;min-width:0;display:flex;align-items:center;gap:12px}
+.kpi i,.stat i{flex:0 0 42px;width:42px;height:42px;display:block}.kpi i svg,.stat i svg{width:100%;height:100%}.kpi>div,.stat>div{min-width:0}
 .kpi:last-child{background:var(--peach)}
 .kpi b{display:block;font-size:1.8rem;line-height:1.15;font-weight:700;color:var(--purple-d)}.kpi:last-child b{color:var(--orange-d)}
 .kpi b.t{font-size:1.08rem;line-height:1.7}
 .kpi span{display:block;font-size:.82rem;color:var(--muted);margin-top:2px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
-.stat{background:var(--lav);border-radius:14px;padding:14px 16px;text-align:start}
+.stat{background:var(--lav);border-radius:14px;padding:14px 16px;text-align:start;display:flex;align-items:center;gap:12px}
 .stat:nth-child(2n){background:var(--peach)}
-.stat b{display:block;font-size:1.8rem;font-weight:700;line-height:1.2;color:var(--purple-d)}.stat:nth-child(2n) b{color:var(--orange-d)}
+.stat b{display:block;font-size:1.6rem;font-weight:700;line-height:1.2;color:var(--purple-d)}.stat:nth-child(2n) b{color:var(--orange-d)}
 .stat span{color:var(--muted);font-size:.86rem}
 @media(max-width:700px){.kpis{grid-template-columns:1fr 1fr}}
 /* טבלאות ורשימות */
@@ -105,7 +106,9 @@ tr:hover td{background:#fcfaff}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:520px){.grid2{grid-template-columns:1fr}}
 .slots{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
-.empty{text-align:center;padding:24px 10px;color:var(--muted)}.empty p{margin:0}
+.empty{text-align:center;padding:24px 10px;color:var(--muted)}.empty p{margin:0}.empty svg{width:56px;height:56px;margin-bottom:6px}
+.stats+.note{margin-top:14px}
+.icons{display:flex;justify-content:center;gap:12px;margin:0 0 16px}.icons svg{width:36px;height:36px}
 .att{display:flex;align-items:center;gap:9px;margin:6px 0;color:var(--ink);font-size:.94rem}
 details.hist{margin-top:14px}details.hist summary{cursor:pointer;color:var(--purple);font-weight:600;padding:6px 0}
 /* הודעות ובאנרים */
@@ -196,7 +199,7 @@ const ICON={
  ball:`<svg viewBox="0 0 48 48"><g ${G}><circle cx="24" cy="25" r="18" fill="#e4d8f2"/><path d="M10 18c8-6 20-6 28 0M10 32c8 6 20 6 28 0" fill="none"/></g><circle cx="17" cy="19" r="3" fill="#fff" opacity=".7"/></svg>`,
  kettle:`<svg viewBox="0 0 48 48"><g ${G}><path d="M15 19v-4a9 9 0 0 1 18 0v4" fill="none"/><circle cx="24" cy="31" r="14" fill="#fde0c8"/></g><circle cx="19" cy="26" r="3" fill="#fff" opacity=".7"/></svg>`
 };
-const iconRow=()=>'';
+const iconRow=()=>`<div class="icons">${['bottle','dumbbell','mat','ball','kettle'].map(k=>ICON[k]).join('')}</div>`;
 const fmt=ms=>new Date(ms).toLocaleString('he-IL',{timeZone:TZ,weekday:'long',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
 const fmtD=d=>d?d.split('-').reverse().join('/'):'—';
 const lbl=c=>`יום ${DAYS[c.weekday]} ${c.time}${c.type?' · '+c.type:''}`;
@@ -210,7 +213,7 @@ ICON.star=`<svg viewBox="0 0 48 48"><g ${G}><path d="M24 4l5.5 14.5L44 24l-14.5 
 async function authView(){
   cur=null;if(location.hash)history.replaceState(null,'',location.pathname);
   $('header').classList.add('hide');$('#logout').classList.add('hide');
-  setApp(`<div class="hero"><div class="box"><img src="logo.png" alt="Studio Rina">
+  setApp(`<div class="hero"><div class="box"><img src="logo.png" alt="Studio Rina">${iconRow()}
   <form id="fl"><label>שם משתמש</label><input id="lu" autocomplete="username" required><label>סיסמה</label><input id="lp" type="password" autocomplete="current-password" required>
    <p class="note" style="margin:10px 0 0">בכניסה הראשונה: שם משתמש הוא השם המלא שלך כפי שרשום אצל רינה, והסיסמה היא מספר הטלפון. אפשר להחליף אותם אחר כך בהגדרות.</p>
    <p class="err" role="alert" id="el"></p><button class="sec" style="width:100%">כניסה</button></form>
@@ -263,7 +266,7 @@ const tabOf=list=>{const h=location.hash.slice(1);return list.includes(h)?h:list
 const setTab=t=>{if(location.hash.slice(1)===t)return;location.hash=t};
 const navHtml=(tabs,t)=>`<nav class="nav" role="tablist">${tabs.map(([k,l,n])=>`<button role="tab" aria-selected="${k===t}" class="${k===t?'on':''}" data-tab="${k}">${l}${n?`<span class="badge" aria-label="${n} דורשות טיפול">${n}</span>`:''}</button>`).join('')}</nav>`;
 const bindNav=()=>$$('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
-const empty=t=>`<div class="empty"><p>${esc(t)}</p></div>`;
+const empty=(t,ic='mat')=>`<div class="empty">${ICON[ic]||''}<p>${esc(t)}</p></div>`;
 
 /* ---------- חלוניות ---------- */
 const mstack=[];
@@ -338,9 +341,9 @@ function renderMember(){
   const banner=d.canRenew?`<div class="banner"><div><b>המנוי שלך מסתיים ב-${fmtD(d.subEnd)}</b><span>אפשר להמשיך בלחיצה אחת, בלי לחכות לאישור. את התשלום מעבירים לרינה.${d.paid?'':' יש גם תשלום פתוח על המנוי הנוכחי.'}</span></div><button class="sec" data-renew>המשך מנוי</button></div>`:!d.paid?`<div class="banner pay"><div><b>ממתין לתשלום</b><span>${d.renewedAt?'המנוי הוארך. ':''}נא להעביר את התשלום לרינה. אחרי שתרשום אותו, הסטטוס יתעדכן כאן.</span></div></div>`:'';
   const notices=(d.announcements||[]).map(a=>`<div class="notice" role="note"><b>הודעה מרינה</b><p>${esc(a.text)}</p></div>`).join(''),pwBanner=d.defaultPw?`<div class="banner pay"><div><b>הסיסמה שלך היא עדיין מספר הטלפון</b><span>כדי לשמור על החשבון, כדאי להחליף שם משתמש וסיסמה בהגדרות.</span></div><button class="ghost sm" data-go="set">להגדרות</button></div>`:'';
   setApp(`<main>${notices}${banner}${pwBanner}<div class="card"><h2 style="margin-bottom:12px">שלום ${esc(d.name)}</h2>
-  <div class="kpis"><div class="kpi"><b>${d.remaining}</b><span>אימונים שנותרו</span></div><div class="kpi"><b>${d.done}</b><span>בוצעו</span></div>
-  <div class="kpi"><b>${d.credits}</b><span>שיעורים להשלמה</span></div>
-  <div class="kpi"><b class="t">יום ${DAYS[d.weekday]} ${esc(d.time)}${d.weekday2!=null?` · ${DAYS[d.weekday2]} ${esc(d.time2)}`:''}</b><span>השיבוץ הקבוע${d.type?' · '+esc(d.type):''}</span></div></div></div>
+  <div class="kpis"><div class="kpi"><i>${ICON.dumbbell}</i><div><b>${d.remaining}</b><span>אימונים שנותרו</span></div></div><div class="kpi"><i>${ICON.bottle}</i><div><b>${d.done}</b><span>בוצעו</span></div></div>
+  <div class="kpi"><i>${ICON.mat}</i><div><b>${d.credits}</b><span>שיעורים להשלמה</span></div></div>
+  <div class="kpi"><i>${ICON.ball}</i><div><b class="t">יום ${DAYS[d.weekday]} ${esc(d.time)}${d.weekday2!=null?` · ${DAYS[d.weekday2]} ${esc(d.time2)}`:''}</b><span>השיבוץ הקבוע${d.type?' · '+esc(d.type):''}</span></div></div></div></div>
   ${tabs[t]}</main>`);
   setTop(navHtml(MTABS,t));
   if(t==='cal'){renderMonth(d,slots)}
@@ -424,7 +427,7 @@ function showLast(ms){return new Promise(res=>{
 /* ---------- מנהלת ---------- */
 let AD=null,openMem=0,q='',calMode='month',calMonth='',openDayA='',dayAEnt=null;
 const ilDateOf=ms=>new Date(ms).toLocaleDateString('en-CA',{timeZone:TZ});
-const nis=n=>'₪'+Number(n).toLocaleString('he-IL');
+const nis=n=>Number(n).toLocaleString('he-IL')+' ₪';
 const digits=s=>String(s||'').replace(/\D/g,'');
 async function adminView(){
   const [ms,cls,types,pay,status,reqs,anns]=await Promise.all([api('/admin/members'),api('/classes'),api('/admin/types'),api('/admin/payments'),api('/admin/status'),api('/admin/requests'),api('/admin/announcements')]);
@@ -439,7 +442,7 @@ function renderAdmin(){
   const clsOpts=cls.map(c=>`<option value="${c.id}">${esc(lbl(c))}</option>`).join('');
   const typeOpts=sel=>'<option value="">ללא סוג</option>'+types.map(x=>`<option value="${x.id}" ${x.id==sel?'selected':''}>${esc(x.name)}</option>`).join('');
   const tabs={
-   sum:`<div class="card"><h2>סיכום</h2><div class="stats"><div class="stat"><b>${active}</b><span>מנויות פעילות</span></div><div class="stat"><b>${unpaid.length}</b><span>לא שילמו</span></div><div class="stat"><b>${soon.length}</b><span>מסתיימות בקרוב</span></div><div class="stat"><b style="font-size:1.6rem">${nis(pay.thisMonth)}</b><span>הכנסות החודש</span></div></div>
+   sum:`<div class="card"><h2>סיכום</h2><div class="stats"><div class="stat"><i>${ICON.dumbbell}</i><div><b>${active}</b><span>מנויות פעילות</span></div></div><div class="stat"><i>${ICON.bottle}</i><div><b>${unpaid.length}</b><span>לא שילמו</span></div></div><div class="stat"><i>${ICON.mat}</i><div><b>${soon.length}</b><span>מסתיימות בקרוב</span></div></div><div class="stat"><i>${ICON.ball}</i><div><b>${nis(pay.thisMonth)}</b><span>הכנסות החודש</span></div></div></div>
      <p class="note">חודש שעבר ${nis(pay.lastMonth)} · מתחילת השנה ${nis(pay.year)}. ההכנסות כוללות רק תשלומים שנרשמו דרך הכפתור "רישום תשלום".</p></div>
      <div class="card"><h2>דורש טיפול</h2>
      ${reqs.map(r=>`<div class="row"><span><b>${esc(r.name)}</b> מבקשת לשנות מנוי: ${esc(reqPlan(r))}${r.note?` <span class="note">(${esc(r.note)})</span>`:''}</span><span><button class="sm" data-rqa="${r.id}">אישור</button> <button class="sm grey" data-rqr="${r.id}">דחייה</button></span></div>`).join('')}
