@@ -174,6 +174,64 @@ details.hist{margin-top:14px}details.hist summary{cursor:pointer;color:var(--pur
 .toast.err{background:var(--red)}.toast.out{opacity:0}
 .loading{min-height:60vh;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:20px}
 .spin{width:32px;height:32px;border:3px solid var(--lav2);border-top-color:var(--purple);border-radius:50%;animation:spin .8s linear infinite;margin-bottom:10px}
+
+/* דף ראשי */
+.lp-h{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:26px;padding:6px 28px;background:#fff;border-bottom:1px solid var(--line)}
+.lp-brand{display:block;cursor:pointer}.lp-brand img{height:52px;width:auto;mix-blend-mode:multiply;display:block;transition:transform .25s}.lp-brand:hover img{transform:scale(1.04)}
+.lp-nav{display:flex;gap:4px;flex:1}
+.lp-nav a{position:relative;padding:9px 13px;color:var(--ink);text-decoration:none;font-weight:500;cursor:pointer;transition:color .2s}
+.lp-nav a::after{content:"";position:absolute;inset-inline:13px;bottom:3px;height:2px;background:var(--purple);transform:scaleX(0);transform-origin:right;transition:transform .28s ease}
+.lp-nav a:hover{color:var(--purple-d)}.lp-nav a:hover::after{transform:scaleX(1)}
+.lp-hero{min-height:76vh;display:flex;align-items:center;background:linear-gradient(to left,rgba(35,18,48,.84) 0%,rgba(35,18,48,.5) 55%,rgba(35,18,48,.18) 100%),url(studio.jpg) center/cover #3d2150;color:#fff;padding:70px 7vw 90px}
+.lp-hero-in{max-width:620px}
+.lp-hero-in>*{animation:lpUp .8s ease both}.lp-hero-in>:nth-child(2){animation-delay:.1s}.lp-hero-in>:nth-child(3){animation-delay:.2s}.lp-hero-in>:nth-child(4){animation-delay:.3s}
+.lp-kicker{font-size:.9rem;letter-spacing:.14em;color:#f3d9bd;font-weight:600;margin:0 0 6px}
+.lp-hero h1{font-size:clamp(3.2rem,9vw,6.4rem);line-height:1;margin:0 0 16px;font-weight:800;letter-spacing:-.01em}
+.lp-tag{font-size:1.3rem;line-height:1.5;margin:0 0 28px;max-width:30ch;color:#f5eef8}
+.lp-cta,.lp-cbtns{display:flex;gap:12px;flex-wrap:wrap}
+.lp-btn,.lp-btn2{display:inline-flex;align-items:center;justify-content:center;padding:13px 28px;border-radius:12px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;transition:transform .2s,background .2s,color .2s,box-shadow .2s;border:2px solid transparent}
+.lp-btn{background:#fff;color:var(--purple-d)}
+.lp-btn:hover{background:var(--orange);color:#fff;transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.28)}
+.lp-btn2{background:transparent;color:#fff;border-color:rgba(255,255,255,.7)}
+.lp-btn2:hover{background:#fff;color:var(--purple-d);transform:translateY(-3px)}
+.lp-btn2.dark{color:var(--purple-d);border-color:var(--lav2)}.lp-btn2.dark:hover{background:var(--purple);color:#fff;border-color:var(--purple)}
+.lp-h button{padding:9px 20px}
+.lp-facts{max-width:900px;margin:-44px auto 0;position:relative;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 40px rgba(60,35,80,.12);display:grid;grid-template-columns:repeat(3,1fr);overflow:hidden}
+.lp-facts div{padding:22px 18px;text-align:center;transition:background .25s}.lp-facts div+div{border-inline-start:1px solid var(--line)}
+.lp-facts div:hover{background:var(--lav)}
+.lp-facts b{display:block;font-size:2rem;color:var(--purple-d);line-height:1.2}.lp-facts span{color:var(--muted);font-size:.9rem}
+.lp-sec{max-width:1040px;margin:0 auto;padding:84px 22px 4px;scroll-margin-top:64px}
+.lp-label{color:var(--orange-d);font-weight:700;letter-spacing:.12em;font-size:.85rem;margin:0 0 4px}
+.lp-sec h2{font-size:2.1rem;margin:0 0 26px;font-weight:800;letter-spacing:-.01em}
+.lp-about{display:grid;grid-template-columns:1fr 1.5fr;gap:44px;align-items:start}
+.lp-about p{white-space:pre-line;font-size:1.12rem;line-height:1.85;color:#40384a;margin:0}
+.lp-ic{display:flex;gap:14px;margin-top:22px}.lp-ic svg{width:40px;height:40px;transition:transform .25s}.lp-ic svg:hover{transform:translateY(-5px) rotate(-6deg)}
+.lp-day{display:grid;grid-template-columns:120px 1fr;gap:14px;padding:15px 8px;border-bottom:1px solid var(--line);align-items:center;transition:background .2s}
+.lp-day:hover{background:#fff}
+.lp-day b{font-size:1.05rem}
+.lp-times{display:flex;gap:8px;flex-wrap:wrap}
+.lp-chip{display:inline-block;padding:6px 16px;border:1.5px solid var(--lav2);border-radius:10px;background:#fff;font-weight:600;transition:background .2s,color .2s,transform .2s,border-color .2s;cursor:default}
+.lp-chip i{font-style:normal;font-weight:400;color:var(--muted);margin-inline-start:6px;transition:color .2s}
+.lp-chip:hover{background:var(--purple);color:#fff;border-color:var(--purple);transform:translateY(-3px)}.lp-chip:hover i{color:#eadcf2}
+.lp-types{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px;align-items:center}.lp-types span{color:var(--muted);font-size:.9rem}
+.lp-prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+.lp-price{background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px 26px;transition:transform .22s,box-shadow .22s,border-color .22s}
+.lp-price:first-child{background:var(--peach);border-color:var(--peach2)}
+.lp-price:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(60,35,80,.15);border-color:var(--purple)}
+.lp-price h3{font-size:1.05rem;color:var(--muted);font-weight:600;margin:0 0 12px}
+.lp-price b{display:block;font-size:2rem;color:var(--purple-d);line-height:1.2;margin-bottom:8px}
+.lp-price span{color:var(--muted);font-size:.9rem}
+.lp-contact{background:var(--purple-d);color:#fff;border-radius:22px;padding:46px 42px;display:grid;grid-template-columns:1.3fr 1fr;gap:30px;align-items:center}
+.lp-contact h2{color:#fff;margin:0 0 10px}.lp-contact p{margin:0;color:#eadcf2;line-height:1.7}
+.lp-contact .lp-btn:hover{background:var(--orange)}
+.lp-contact .lp-btn2:hover{background:#fff;color:var(--purple-d)}
+.lp-cbtns{flex-direction:column;align-items:stretch}.lp-addr{margin-top:6px!important;font-size:.92rem}
+.lp-f{max-width:1040px;margin:50px auto 0;padding:22px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:.86rem}
+.lp-f button{background:none;border:0;box-shadow:none;color:var(--muted);text-decoration:underline;padding:4px;font-weight:400}.lp-f button:hover{background:none;color:var(--purple-d);box-shadow:none}
+.rv{opacity:0;transform:translateY(22px);transition:opacity .65s ease var(--d,0s),transform .65s ease var(--d,0s)}.rv.in{opacity:1;transform:none}
+@keyframes lpUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@media(max-width:760px){.lp-nav{display:none}.lp-h{padding:6px 14px}.lp-h button{margin-inline-start:auto}.lp-hero{min-height:70vh;padding:50px 22px 80px}.lp-facts{margin:-36px 14px 0}.lp-facts b{font-size:1.4rem}.lp-facts div{padding:16px 6px}.lp-facts span{font-size:.78rem}
+ .lp-about{grid-template-columns:1fr;gap:18px}.lp-sec{padding-top:60px}.lp-sec h2{font-size:1.7rem}.lp-day{grid-template-columns:78px 1fr}.lp-contact{grid-template-columns:1fr;padding:30px 22px}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes slide{from{left:-40%}to{left:100%}}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -210,7 +268,32 @@ ICON.medal=`<svg viewBox="0 0 48 48"><g ${G}><path d="M14 4l10 16L34 4" fill="#f
 ICON.star=`<svg viewBox="0 0 48 48"><g ${G}><path d="M24 4l5.5 14.5L44 24l-14.5 5.5L24 44l-5.5-14.5L4 24l14.5-5.5z" fill="#ffe2a8"/></g></svg>`;
 
 /* ---------- כניסה / הרשמה ---------- */
-async function authView(){
+/* ---------- דף ראשי ---------- */
+const waHref=p=>{let d=String(p||'').replace(/\D/g,'');if(d.startsWith('0'))d='972'+d.slice(1);return d?'https://wa.me/'+d:''};
+async function landingView(){
+  cur=null;if(location.hash)history.replaceState(null,'',location.pathname);
+  $('header').classList.add('hide');$('#logout').classList.add('hide');
+  let pub;try{pub=await api('/public')}catch{pub={content:{tagline:'',about:'',phone:'',address:'',prices:[]},classes:[],types:[]}}
+  const c=pub.content,tel=String(c.phone||'').replace(/[^\d+]/g,''),wa=waHref(c.phone);
+  const days=DAYS.map((d,i)=>({d,cl:pub.classes.filter(x=>x.weekday===i).sort((a,b)=>a.time.localeCompare(b.time))})).filter(x=>x.cl.length);
+  setApp(`<div class="lp"><div class="lp-h"><a class="lp-brand" data-sc="top" href="#" aria-label="Studio Rina"><img src="logo.png" alt="Studio Rina"></a>
+  <nav class="lp-nav" aria-label="ניווט"><a href="#" data-sc="about">על הסטודיו</a><a href="#" data-sc="sched">שיעורים</a><a href="#" data-sc="prices">מחירים</a><a href="#" data-sc="contact">יצירת קשר</a></nav><button id="lpin">כניסת מתאמנות</button></div>
+  <section class="lp-hero" id="lp-top"><div class="lp-hero-in"><p class="lp-kicker">סטודיו לכושר ולחוגי ספורט</p><h1>Studio Rina</h1><p class="lp-tag">${esc(c.tagline)}</p>
+  <div class="lp-cta"><button class="lp-btn" id="lpin2">כניסת מתאמנות</button><a class="lp-btn2" href="#" data-sc="contact">יצירת קשר</a></div></div></section>
+  <div class="lp-facts rv"><div><b>עד 6</b><span>מתאמנות בכל אימון</span></div><div><b>3 חודשים</b><span>מנוי, עם המשך בלחיצה</span></div><div><b>12 שעות</b><span>לביטול והשלמה בהמשך</span></div></div>
+  <section class="lp-sec" id="lp-about"><p class="lp-label rv">01</p><h2 class="rv">על הסטודיו</h2><div class="lp-about"><div class="lp-ic rv">${['dumbbell','mat','ball','bottle'].map(k=>ICON[k]).join('')}</div><p class="rv" style="--d:.1s">${esc(c.about)}</p></div></section>
+  <section class="lp-sec" id="lp-sched"><p class="lp-label rv">02</p><h2 class="rv">שיעורים קבועים</h2>
+  ${days.map((x,i)=>`<div class="lp-day rv" style="--d:${i*.05}s"><b>יום ${x.d}</b><div class="lp-times">${x.cl.map(k=>`<span class="lp-chip">${esc(k.time)}${k.type?`<i>${esc(k.type)}</i>`:''}</span>`).join('')}</div></div>`).join('')||'<p class="note">לוח השיעורים יתפרסם בקרוב.</p>'}
+  <p class="note rv" style="margin-top:14px">מקומות פנויים והרשמה לשיעורים מתבצעים בכניסה לאתר, אחרי שרינה מצרפת אותך.</p></section>
+  <section class="lp-sec" id="lp-prices"><p class="lp-label rv">03</p><h2 class="rv">מחירים</h2><div class="lp-prices">${(c.prices||[]).map((p,i)=>`<div class="lp-price rv" style="--d:${i*.08}s"><h3>${esc(p.name)}</h3><b>${esc(p.price)}</b>${p.note?`<span>${esc(p.note)}</span>`:''}</div>`).join('')}</div></section>
+  <section class="lp-sec" id="lp-contact"><div class="lp-contact rv"><div><p class="lp-label" style="color:#f3d9bd">04</p><h2>רוצה להצטרף?</h2><p>ההצטרפות מתבצעת מול רינה. אחרי שתצורפי לשיעור תוכלי להיכנס לאתר, לראות את האימונים, לבטל ולהשלים.</p>${c.address?`<p class="lp-addr">${esc(c.address)}</p>`:''}</div>
+  <div class="lp-cbtns">${tel?`<a class="lp-btn" href="tel:${esc(tel)}">להתקשר לרינה <span dir="ltr">&nbsp;${esc(c.phone)}</span></a>`:''}${wa?`<a class="lp-btn2" href="${esc(wa)}" target="_blank" rel="noopener noreferrer">וואטסאפ</a>`:''}${tel||wa?'':'<p>אפשר לפנות לרינה ישירות בסטודיו.</p>'}<button class="lp-btn2" id="lpin3">כבר מתאמנת? כניסה</button></div></div></section>
+  <footer class="lp-f"><span>© Studio Rina</span><button id="lpadm">כניסת מנהלת</button></footer></div>`);
+  $$('[data-sc]').forEach(a=>a.onclick=e=>{e.preventDefault();const k=a.dataset.sc;(k==='top'?document.body:$('#lp-'+k)).scrollIntoView({behavior:'smooth',block:'start'})});
+  ['lpin','lpin2','lpin3'].forEach(id=>$('#'+id).onclick=()=>authView());$('#lpadm').onclick=()=>authView(true);
+  const rv=$$('.rv');if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.1});rv.forEach(n=>io.observe(n))}else rv.forEach(n=>n.classList.add('in'));
+}
+async function authView(openAdmin){
   cur=null;if(location.hash)history.replaceState(null,'',location.pathname);
   $('header').classList.add('hide');$('#logout').classList.add('hide');
   setApp(`<div class="hero"><div class="box"><img src="logo.png" alt="Studio Rina">${iconRow()}
@@ -219,10 +302,12 @@ async function authView(){
    <p class="err" role="alert" id="el"></p><button class="sec" style="width:100%">כניסה</button></form>
   <p class="note" style="text-align:center;margin:14px 0 0">מתאמנת חדשה? יש ליצור קשר עם רינה, והיא תצרף אותך לשיעור.</p>
   <form id="fm" class="hide"><label>סיסמת מנהלת</label><input id="mp" type="password" required><p class="err" role="alert" id="em"></p><button class="sec" style="width:100%">כניסה</button></form>
-  <button class="link" id="adm">כניסת מנהלת</button></div></div>`);
+  <button class="link" id="adm">כניסת מנהלת</button><button class="link" id="bk" style="margin-top:2px">חזרה לדף הראשי</button></div></div>`);
+  $('#bk').onclick=()=>landingView();
   $('#adm').onclick=()=>{$('#fl').classList.add('hide');$('#fm').classList.remove('hide');$('#adm').classList.add('hide');$('#mp').focus()};
   submit('#fl','#el',async()=>{await api('/login','POST',{username:$('#lu').value,password:$('#lp').value});start()});
   submit('#fm','#em',async()=>{await api('/admin/login','POST',{password:$('#mp').value});start()});
+  if(openAdmin)$('#adm').click();
 }
 
 let pend=0,barT,uid=0,cur=null;
@@ -430,14 +515,14 @@ const ilDateOf=ms=>new Date(ms).toLocaleDateString('en-CA',{timeZone:TZ});
 const nis=n=>Number(n).toLocaleString('he-IL')+' ₪';
 const digits=s=>String(s||'').replace(/\D/g,'');
 async function adminView(){
-  const [ms,cls,types,pay,status,reqs,anns]=await Promise.all([api('/admin/members'),api('/classes'),api('/admin/types'),api('/admin/payments'),api('/admin/status'),api('/admin/requests'),api('/admin/announcements')]);
+  const [ms,cls,types,pay,status,reqs,anns,site]=await Promise.all([api('/admin/members'),api('/classes'),api('/admin/types'),api('/admin/payments'),api('/admin/status'),api('/admin/requests'),api('/admin/announcements'),api('/admin/site')]);
   $('header').classList.remove('hide');$('#logout').classList.remove('hide');
-  AD={ms,cls,types,pay,status,reqs,anns};cur='admin';renderAdmin();
+  AD={ms,cls,types,pay,status,reqs,anns,site};cur='admin';renderAdmin();
 }
 const isSoon=(m,today)=>m.approved&&m.subEnd&&m.subEnd<=addD(today,14);
 const reqPlan=r=>[r.classId,r.classId2].filter(Boolean).map(id=>{const c=AD.cls.find(x=>x.id===id);return c?lbl(c):''}).join(' + ');
 function renderAdmin(){
-  const {ms,cls,types,pay,status,reqs,anns}=AD,today=ilToday(),t=tabOf(['sum','cal','msg','mem','cls','pay','add','set']);
+  const {ms,cls,types,pay,status,reqs,anns,site}=AD,today=ilToday(),t=tabOf(['sum','cal','msg','site','mem','cls','pay','add','set']);
   const pend=ms.filter(m=>!m.approved),soon=ms.filter(m=>isSoon(m,today)),unpaid=ms.filter(m=>m.approved&&!m.paid),active=ms.filter(m=>m.approved&&m.remaining>0).length;
   const clsOpts=cls.map(c=>`<option value="${c.id}">${esc(lbl(c))}</option>`).join('');
   const typeOpts=sel=>'<option value="">ללא סוג</option>'+types.map(x=>`<option value="${x.id}" ${x.id==sel?'selected':''}>${esc(x.name)}</option>`).join('');
@@ -462,6 +547,11 @@ function renderAdmin(){
      ${status.mailEnabled?'':'<p class="note">שליחת מיילים עדיין לא הופעלה באתר, ראי הגדרות.</p>'}
      <p class="err" id="em2" role="alert"></p><button class="sec">פרסום</button></form></div>
      <div class="card"><h2>הודעות פעילות</h2>${anns.map(a=>`<div class="row"><span style="white-space:pre-wrap;flex:1;min-width:200px">${esc(a.text)}<span class="note"> · ${esc(fmtD(ilDateOf(a.createdAt)))}${a.emailed?` · נשלח במייל ל-${a.emailed}`:''}</span></span><button class="sm grey" data-ad="${a.id}">הסרה</button></div>`).join('')||empty('אין הודעות פעילות.')}</div>`,
+   site:`<div class="card"><h2>הדף הראשי של האתר</h2><p class="note">זה הדף שרואים כשנכנסים לאתר לפני ההתחברות. לוח השיעורים בו נלקח אוטומטית מהשיעורים הקבועים. <a href="/?home=1" target="_blank" rel="noopener" style="color:var(--purple)">לצפייה בדף</a></p>
+     <form id="fs2" style="max-width:640px"><label>משפט פתיחה (מתחת לשם הסטודיו)</label><input id="st" maxlength="100" value="${esc(site.tagline)}"><label>על הסטודיו</label><textarea id="sa" rows="5" maxlength="1200">${esc(site.about)}</textarea>
+     <div class="grid2"><div><label>טלפון ליצירת קשר (גם לוואטסאפ)</label><input id="sp" type="tel" maxlength="20" value="${esc(site.phone)}" dir="ltr" style="text-align:right"></div><div><label>כתובת (אופציונלי)</label><input id="sd" maxlength="120" value="${esc(site.address)}"></div></div>
+     <label>מחירים: שורה לכל מחיר, בפורמט <b>שם | מחיר | הערה</b></label><textarea id="sx" rows="5">${esc(site.prices.map(p=>[p.name,p.price,p.note].join(' | ').replace(/( \| )+$/,'')).join('\n'))}</textarea>
+     <p class="err" id="es2" role="alert"></p><button class="sec">שמירה</button></form></div>`,
    cls:`<div class="card"><h2>סוגי אימון</h2>
      ${types.map(x=>`<div class="row"><span>${esc(x.name)}</span><button class="sm grey" data-td="${x.id}">מחיקה</button></div>`).join('')||empty('עוד לא הוגדרו סוגי אימון (למשל פילאטיס, יוגה, אירובי).','ball')}
      <form id="ft" class="grid2"><div><label>שם סוג אימון</label><input id="tn" required></div><div><p class="err" id="et" role="alert"></p><button>הוספת סוג</button></div></form></div>
@@ -487,7 +577,7 @@ function renderAdmin(){
      <div class="row"><span>תזכורות שנשלחו בסך הכול</span><b>${status.sentTotal}</b></div>
      ${status.mailEnabled?'':'<p class="note">כדי להפעיל: להגדיר ב-Render את BREVO_API_KEY ואת MAIL_FROM.</p>'}
      <p class="note">התזכורות נשלחות רק כשהשרת ער. לכן כדאי שירות ניטור חיצוני שפונה ל-/healthz כל 5 דקות.</p></div>`};
-  setApp(`<main>${tabs[t]}</main>`);setTop(navHtml([['sum','סיכום',reqs.length],['cal','לוח',0],['msg','הודעות',0],['mem','משתתפות',pend.length],['cls','שיעורים',0],['pay','תשלומים',unpaid.length],['add','הוספת מנויה',0],['set','הגדרות',0]],t));
+  setApp(`<main>${tabs[t]}</main>`);setTop(navHtml([['sum','סיכום',reqs.length],['cal','לוח',0],['msg','הודעות',0],['site','דף ראשי',0],['mem','משתתפות',pend.length],['cls','שיעורים',0],['pay','תשלומים',unpaid.length],['add','הוספת מנויה',0],['set','הגדרות',0]],t));
   bindAdmin(t);
   if(openMem){const id=openMem;openMem=0;memModal(id)}
 }
@@ -551,6 +641,7 @@ function bindAdmin(t){
     on('[data-cd]',async b=>{if(!await confirmBox('מחיקת שיעור קבוע','למחוק את השיעור הקבוע?','מחיקה',true))return;await api('/admin/classes/'+b.dataset.cd,'DELETE');await reload('השיעור נמחק')});
     $$('[data-ct]').forEach(sel=>sel.onchange=()=>act(sel,async()=>{try{await api(`/admin/classes/${sel.dataset.ct}/type`,'POST',{typeId:sel.value||null});toast('נשמר')}finally{await adminView()}}));
   }
+  if(t==='site')submit('#fs2','#es2',async()=>{await api('/admin/site','POST',{tagline:$('#st').value,about:$('#sa').value,phone:$('#sp').value,address:$('#sd').value,prices:$('#sx').value});toast('הדף הראשי עודכן');await adminView()});
   if(t==='msg'){
     submit('#fm2','#em2',async()=>{const mail=$('#mm2').checked,text=$('#mt2').value;
       if(mail&&!await confirmBox('שליחה במייל',`ההודעה תפורסם באתר ותישלח במייל ל-${AD.status.withEmail} מתאמנות. אי אפשר לבטל שליחה אחרי שהיא יצאה.`,'פרסום ושליחה'))return;
@@ -610,10 +701,11 @@ function errView(msg){
   on('#rt',async()=>{await start()});
 }
 async function start(){
+  if(new URLSearchParams(location.search).has('home'))return landingView();
   setApp('<div class="loading" role="status"><span class="spin"></span><p>טוענת… אם האתר היה רדום זה עשוי לקחת רגע.</p></div>');
   try{await memberView();return}catch(e){if(e.status!==401){errView(e.message);return}}
   try{await adminView();return}catch(e){if(e.must){pwView(true);return}if(e.status&&e.status!==401&&e.status!==403){errView(e.message);return}}
-  authView();
+  landingView();
 }
 window.addEventListener('hashchange',()=>{if(cur==='admin')renderAdmin();else if(cur==='member')renderMember()});
 $('#logout').onclick=()=>act($('#logout'),async()=>{await api('/logout','POST');location.reload()});
