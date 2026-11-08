@@ -598,6 +598,25 @@ const changeCreds = h(async (req, res) => { // החלפת שם משתמש ו/א�
 });
 app.post('/api/credentials', auth('member'), changeCreds);
 app.post('/api/password', auth('member'), changeCreds);
+// ---- דף ראשי ציבורי: טקסט, מחירים ופרטי קשר שהמנהלת עורכת בעצמה ----
+const SITE_DEFAULT = { tagline: 'חוגי ספורט ואימוני כושר בקבוצות קטנות', about: 'סטודיו לאימוני כושר וחוגי ספורט לנשים, בקבוצות קטנות של עד 6 מתאמנות. אווירה נעימה, ליווי אישי ושיעורים קבועים לאורך השבוע.', phone: '', address: '',
+  prices: [{ name: 'אימון אחד בשבוע', price: '180 ₪ לחודש', note: 'מנוי ל-3 חודשים' }, { name: 'שני אימונים בשבוע', price: '320 ₪ לחודש', note: '160 ₪ לחודש לכל אימון שבועי' }, { name: 'שלושה אימונים בשבוע', price: '420 ₪ לחודש', note: '140 ₪ לחודש לכל אימון שבועי' }] };
+async function siteContent() { const r = await one("SELECT v FROM meta WHERE k='site'"); let c = {}; try { c = JSON.parse(r.v); } catch {} return { ...SITE_DEFAULT, ...c }; }
+app.get('/api/public', h(async (req, res) => { // בלי מספרי מקומות פנויים: זה מידע פנימי
+  const cl = await q(CLS);
+  res.json({ content: await siteContent(), classes: cl.map(c => ({ weekday: c.weekday, time: c.time, type: c.type })), types: [...new Set(cl.map(c => c.type).filter(Boolean))] });
+}));
+app.get('/api/admin/site', A, h(async (req, res) => res.json(await siteContent())));
+app.post('/api/admin/site', A, h(async (req, res) => {
+  const t = (v, n) => String(v == null ? '' : v).trim().slice(0, n), b = req.body;
+  const phone = t(b.phone, 20); if (!/^[0-9+\-\s()]*$/.test(phone)) throw new E('מספר הטלפון יכול להכיל ספרות, רווח, מקף ו-+ בלבד');
+  const lines = (Array.isArray(b.prices) ? b.prices.map(p => [p.name, p.price, p.note].join('|')) : String(b.prices || '').split('\n')).map(l => l.trim()).filter(Boolean);
+  if (lines.length > 8) throw new E('אפשר עד 8 שורות מחיר');
+  const prices = lines.map(l => { const [name, price, note] = l.split('|').map(x => (x || '').trim()); if (!name) throw new E('בכל שורת מחיר נדרש שם, בפורמט: שם | מחיר | הערה'); return { name: name.slice(0, 60), price: (price || '').slice(0, 40), note: (note || '').slice(0, 80) }; });
+  const c = { tagline: t(b.tagline, 100), about: t(b.about, 1200), phone, address: t(b.address, 120), prices };
+  await q("INSERT INTO meta(k,v) VALUES('site',$1) ON CONFLICT(k) DO UPDATE SET v=EXCLUDED.v", [JSON.stringify(c)]);
+  res.json({ ok: true });
+}));
 // ---- הודעות מהמנהלת לכל המתאמנות, ואפשרות לשלוח גם במייל ----
 app.get('/api/admin/announcements', A, h(async (req, res) => res.json((await q('SELECT id,text,created_at,emailed FROM announcements WHERE active=1 ORDER BY id DESC LIMIT 30')).map(a => ({ id: a.id, text: a.text, createdAt: a.created_at, emailed: a.emailed })))));
 app.post('/api/admin/announcements', A, h(async (req, res) => {
