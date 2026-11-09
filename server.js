@@ -53,6 +53,7 @@ CREATE INDEX IF NOT EXISTS bd_m ON board_items(member_id);
 ALTER TABLE members ADD COLUMN IF NOT EXISTS renewed_at BIGINT;
 ALTER TABLE members ADD COLUMN IF NOT EXISTS default_pw INT NOT NULL DEFAULT 0;
 CREATE TABLE IF NOT EXISTS announcements(id SERIAL PRIMARY KEY, text TEXT NOT NULL, created_at BIGINT NOT NULL, active INT NOT NULL DEFAULT 1, emailed INT NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS announcement_reads(announcement_id INT NOT NULL REFERENCES announcements(id) ON DELETE CASCADE, member_id INT NOT NULL REFERENCES members(id) ON DELETE CASCADE, seen_at BIGINT NOT NULL, PRIMARY KEY(announcement_id, member_id));
 CREATE TABLE IF NOT EXISTS plan_requests(id SERIAL PRIMARY KEY, member_id INT NOT NULL REFERENCES members(id) ON DELETE CASCADE, class_id INT NOT NULL REFERENCES classes(id) ON DELETE CASCADE, class2_id INT REFERENCES classes(id) ON DELETE CASCADE, note TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at BIGINT NOT NULL, decided_at BIGINT);
 CREATE INDEX IF NOT EXISTS pr_m ON plan_requests(member_id);
 CREATE TABLE IF NOT EXISTS reminders_sent(booking_id INT PRIMARY KEY REFERENCES bookings(id) ON DELETE CASCADE, sent_at BIGINT NOT NULL);`);
@@ -228,11 +229,13 @@ const auth = (role, allowMust) => (req, res, next) => { try { const p = jwt.veri
   req.user = p; next(); } catch { res.status(401).json({ error: 'נדרשת התחברות' }); } };
 
 // --- ציבורי ---
-app.get('/api/classes', h(async (req, res) => {
-  const cnt = await counts();
+const isAdminReq = req => { try { return jwt.verify(req.cookies[COOKIE], SECRET, { algorithms: ['HS256'] }).role === 'admin'; } catch { return false; } };
+app.get('/api/classes', h(async (req, res) => { // מספר מקומות פנויים רק למנהלת. למתאמנות רק "יש מקום" או "מלא"
+  const cnt = await counts(), adm = isAdminReq(req);
   res.json((await q(CLS + ' ORDER BY c.weekday,c."time"')).map(c => {
     const ds = sessionDates(c, futureStart(c), SESSIONS);
-    return { id: c.id, weekday: c.weekday, time: c.time, type: c.type, typeId: c.type_id, free: Math.max(0, CAP - Math.max(...ds.map(d => cnt(c.id + '|' + d)))) };
+    const free = Math.max(0, CAP - Math.max(...ds.map(d => cnt(c.id + '|' + d))));
+    return { id: c.id, weekday: c.weekday, time: c.time, type: c.type, typeId: c.type_id, open: free > 0, ...(adm ? { free } : {}) };
   }));
 }));
 app.post('/api/login', h(async (req, res) => {
@@ -269,7 +272,8 @@ app.get('/api/me', auth('member'), h(async (req, res) => {
   d.waitlist = (await q('SELECT w.id,w.class_id,w."date",c."time" FROM waitlist w JOIN classes c ON c.id=w.class_id WHERE w.member_id=$1 ORDER BY w."date"', [m.id])).map(w => ({ ...w, starts_at: epoch(w.date, w.time) }));
   d.notes = await q('SELECT id,"date","time",text,kind,done FROM notes WHERE member_id=$1 ORDER BY "date","time" NULLS FIRST,id', [m.id]);
   Object.assign(d, { email: m.email, remindHours: m.remind_hours, mailEnabled: MAIL_OK(), canRenew: canRenew(m), renewedAt: m.renewed_at, classId: m.class_id, classId2: m.class2_id, username: m.username, defaultPw: !!m.default_pw });
-  d.announcements = (await q('SELECT id,text,created_at FROM announcements WHERE active=1 ORDER BY id DESC LIMIT 5')).map(a => ({ id: a.id, text: a.text, createdAt: a.created_at }));
+  const seenIds = new Set((await q('SELECT announcement_id a FROM announcement_reads WHERE member_id=$1', [m.id])).map(r => r.a));
+  d.announcements = (await q('SELECT id,text,created_at FROM announcements WHERE active=1 ORDER BY id DESC LIMIT 5')).map(a => ({ id: a.id, text: a.text, createdAt: a.created_at, seen: seenIds.has(a.id) }));
   const pr = await one("SELECT * FROM plan_requests WHERE member_id=$1 AND status='pending'", [m.id]); d.planRequest = pr ? { classId: pr.class_id, classId2: pr.class2_id, note: pr.note, createdAt: pr.created_at } : null;
   res.json({ ...d, cancelHours: CANCEL_H });
 }));
@@ -308,7 +312,7 @@ app.get('/api/slots', auth('member'), h(async (req, res) => { // שיעורים 
     for (const d of sessionDates(c, t, 5)) {
       const k = c.id + '|' + d, st = epoch(d, c.time);
       if (d > last || st < Date.now() + 3600e3 || mine.has(k) || closed.has(k)) continue;
-      out.push({ classId: c.id, date: d, time: c.time, type: c.type, starts_at: st, free: CAP - cnt(k), onList: wl.has(k) });
+      out.push({ classId: c.id, date: d, time: c.time, type: c.type, starts_at: st, open: CAP - cnt(k) > 0, onList: wl.has(k) });
     }
   res.json(out.sort((a, b) => a.starts_at - b.starts_at));
 }));
@@ -515,12 +519,14 @@ app.get('/api/admin/month', A, h(async (req, res) => { // לוח חודשי: כ�
 app.post('/api/admin/close', A, h(async (req, res) => { // ביטול אימון על ידי הסטודיו: כל הרשומות מקבלות זכות השלמה
   const cls = await getClass(req.body.classId), date = req.body.date;
   if (!cls || !validDate(date) || wd(date) !== cls.weekday) throw new E('השיעור לא קיים');
+  let reg = [];
   await tx(async x => {
+    reg = await q("SELECT m.id, m.email FROM bookings b JOIN members m ON m.id=b.member_id WHERE b.class_id=$1 AND b.\"date\"=$2 AND b.status='booked'", [cls.id, date], x);
     await q('INSERT INTO closures(class_id,"date") VALUES($1,$2) ON CONFLICT DO NOTHING', [cls.id, date], x);
     await q("UPDATE bookings SET status='cancelled' WHERE class_id=$1 AND \"date\"=$2 AND status='booked'", [cls.id, date], x);
     await q('DELETE FROM waitlist WHERE class_id=$1 AND "date"=$2', [cls.id, date], x);
   });
-  res.json({ ok: true });
+  res.json({ ok: true, registered: reg.length, withEmail: reg.filter(r => r.email).length, memberIds: reg.map(r => r.id) });
 }));
 app.post('/api/admin/reopen', A, h(async (req, res) => { await q('DELETE FROM closures WHERE class_id=$1 AND "date"=$2', [parseInt(req.body.classId) || 0, String(req.body.date)]); res.json({ ok: true }); }));
 app.post('/api/admin/attendance', A, h(async (req, res) => {
@@ -623,11 +629,22 @@ app.post('/api/admin/site', A, h(async (req, res) => {
   res.json({ ok: true });
 }));
 // ---- הודעות מהמנהלת לכל המתאמנות, ואפשרות לשלוח גם במייל ----
-app.get('/api/admin/announcements', A, h(async (req, res) => res.json((await q('SELECT id,text,created_at,emailed FROM announcements WHERE active=1 ORDER BY id DESC LIMIT 30')).map(a => ({ id: a.id, text: a.text, createdAt: a.created_at, emailed: a.emailed })))));
+app.get('/api/admin/announcements', A, h(async (req, res) => {
+  const list = await q('SELECT id,text,created_at,emailed FROM announcements WHERE active=1 ORDER BY id DESC LIMIT 30');
+  const ms = await q("SELECT id,name,phone FROM members WHERE approved=1 ORDER BY name"), reads = await q('SELECT announcement_id a, member_id m FROM announcement_reads');
+  res.json(list.map(a => { const seen = new Set(reads.filter(r => r.a === a.id).map(r => r.m));
+    return { id: a.id, text: a.text, createdAt: a.created_at, emailed: a.emailed, total: ms.length, seenCount: ms.filter(m => seen.has(m.id)).length,
+      seen: ms.filter(m => seen.has(m.id)).map(m => ({ name: m.name, phone: m.phone })), unseen: ms.filter(m => !seen.has(m.id)).map(m => ({ name: m.name, phone: m.phone })) }; }));
+}));
+app.post('/api/announcements/:id/seen', auth('member'), h(async (req, res) => { // המתאמנת מסמנת שראתה את ההודעה
+  const id = parseInt(req.params.id) || 0; if (!await one('SELECT 1 x FROM announcements WHERE id=$1 AND active=1', [id])) throw new E('ההודעה לא נמצאה', 404);
+  await q('INSERT INTO announcement_reads(announcement_id,member_id,seen_at) VALUES($1,$2,$3) ON CONFLICT DO NOTHING', [id, req.user.id, Date.now()]); res.json({ ok: true });
+}));
 app.post('/api/admin/announcements', A, h(async (req, res) => {
   const text = String(req.body.text || '').trim().slice(0, 1000); if (text.length < 2) throw new E('נא לכתוב את ההודעה');
   const wantMail = !!req.body.email; if (wantMail && !MAIL_OK()) throw new E('שליחת המיילים עדיין לא הופעלה באתר', 503);
-  const to = wantMail ? (await q("SELECT DISTINCT email FROM members WHERE email IS NOT NULL AND approved=1")).map(r => r.email) : [];
+  const ids = Array.isArray(req.body.memberIds) ? req.body.memberIds.map(Number).filter(Number.isInteger).slice(0, 200) : null; // למשל: רק הרשומות לאימון שבוטל
+  const to = wantMail ? (ids ? await q("SELECT DISTINCT email FROM members WHERE email IS NOT NULL AND approved=1 AND id = ANY($1)", [ids]) : await q("SELECT DISTINCT email FROM members WHERE email IS NOT NULL AND approved=1")).map(r => r.email) : [];
   const a = await one('INSERT INTO announcements(text,created_at,emailed) VALUES($1,$2,$3) RETURNING id', [text, Date.now(), to.length]);
   if (to.length) (async () => { for (const e of to) { try { await sendMail(e, 'הודעה מ-Studio Rina', mailHtml(`<h3 style="margin:0 0 8px">הודעה מ-Studio Rina</h3><p style="white-space:pre-wrap">${escH(text)}</p>`)); } catch (err) { console.warn('announcement mail failed:', err.message); } } })();
   res.json({ ok: true, id: a.id, recipients: to.length });
