@@ -22,7 +22,7 @@ h2{margin:0 0 14px;font-size:1.25rem;font-weight:700;letter-spacing:-.005em}
 h3{margin:0 0 8px;font-size:1.05rem;font-weight:700}
 p{margin:0 0 10px}
 /* כניסה */
-.hero{min-height:100vh;background:linear-gradient(rgba(46,37,56,.28),rgba(46,37,56,.38)),url(studio.jpg) center/cover;display:flex;align-items:center;justify-content:center;padding:22px}
+.hero{min-height:100vh;background:linear-gradient(rgba(46,37,56,.28),rgba(46,37,56,.38)),url(studio1.png) center/cover #3d2150;display:flex;align-items:center;justify-content:center;padding:22px}
 .hero .box{background:rgba(255,255,255,.97);border-radius:20px;padding:28px 26px 22px;width:100%;max-width:410px;box-shadow:0 20px 60px rgba(30,15,45,.35)}
 .hero .box img{display:block;margin:0 auto 16px;height:100px;width:auto;mix-blend-mode:multiply}
 /* כרטיסים וטפסים */
@@ -116,6 +116,7 @@ details.hist{margin-top:14px}details.hist summary{cursor:pointer;color:var(--pur
 .banner b{display:block}.banner span{display:block;font-size:.88rem;color:#6d5d57}
 .banner.pay{background:var(--lav);border-inline-start-color:var(--purple)}.banner.pay span{color:var(--muted)}
 .notice{background:#fff;border:1px solid var(--lav2);border-inline-start:5px solid var(--purple);border-radius:14px;padding:14px 18px;margin-bottom:16px;box-shadow:var(--sh)}
+.notice button{margin-top:12px}.notice.seen{border-inline-start-color:var(--lav2);box-shadow:none;background:#fcfaff}.notice.seen b{color:var(--muted)}.notice.seen p{font-size:.95rem;color:#5a5163}
 .notice b{display:block;font-size:.8rem;font-weight:700;color:var(--purple);margin-bottom:3px}.notice p{margin:0;white-space:pre-wrap;font-size:1.04rem}
 @media(max-width:600px){.banner{flex-direction:column;align-items:stretch}}
 /* לוח שנה */
@@ -218,7 +219,7 @@ details.hist{margin-top:14px}details.hist summary{cursor:pointer;color:var(--pur
 .lp-chip i{font-style:normal;font-weight:400;color:var(--muted);margin-inline-start:6px;transition:color .2s}
 .lp-chip:hover{background:var(--purple);color:#fff;border-color:var(--purple);transform:translateY(-3px)}.lp-chip:hover i{color:#eadcf2}
 .lp-types{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px;align-items:center}.lp-types span{color:var(--muted);font-size:.9rem}
-.lp-photo{position:relative;aspect-ratio:4/3;border-radius:20px;overflow:hidden;background:url(studio.jpg) center/cover #5f3475;box-shadow:0 14px 36px rgba(60,35,80,.2);cursor:default}
+.lp-photo{position:relative;aspect-ratio:4/3;border-radius:20px;overflow:hidden;background:url(studio.png) center/cover #5f3475;box-shadow:0 14px 36px rgba(60,35,80,.2);cursor:default}
 .lp-photo::before{content:"";position:absolute;inset:0;background:rgba(35,18,48,0);transition:background .45s}
 .lp-photo{transition:transform .5s ease,box-shadow .5s ease}.lp-photo:hover{transform:translateY(-4px);box-shadow:0 22px 50px rgba(60,35,80,.3)}
 .lp-photo:hover::before{background:rgba(35,18,48,.5)}
@@ -463,7 +464,7 @@ function renderMember(){
      <p class="note">לפני מייל בדיקה כדאי לשמור. אם המייל לא מגיע, כדאי לבדוק גם בתיקיית הספאם.</p></div>
      <div class="card"><h2>פרטי כניסה</h2><p class="note">אפשר להחליף שם משתמש, סיסמה או את שניהם. נדרשת הסיסמה הנוכחית (בכניסה הראשונה היא מספר הטלפון).</p><form id="fpw" style="max-width:380px"><label>שם משתמש</label><input name="un" value="${esc(d.username||'')}" autocomplete="username" required><label>סיסמה נוכחית</label><input name="cur" type="password" autocomplete="current-password" required><label>סיסמה חדשה (השאירי ריק אם לא משנים)</label><input name="np" type="password" autocomplete="new-password"><label>אימות סיסמה חדשה</label><input name="nv" type="password" autocomplete="new-password"><p class="err" id="epw" role="alert"></p><button class="sec">שמירה</button></form></div>`};
   const banner=d.canRenew?`<div class="banner"><div><b>המנוי שלך מסתיים ב-${fmtD(d.subEnd)}</b><span>אפשר להמשיך בלחיצה אחת, בלי לחכות לאישור. את התשלום מעבירים לרינה.${d.paid?'':' יש גם תשלום פתוח על המנוי הנוכחי.'}</span></div><button class="sec" data-renew>המשך מנוי</button></div>`:!d.paid?`<div class="banner pay"><div><b>ממתין לתשלום</b><span>${d.renewedAt?'המנוי הוארך. ':''}נא להעביר את התשלום לרינה. אחרי שתרשום אותו, הסטטוס יתעדכן כאן.</span></div></div>`:'';
-  const notices=(d.announcements||[]).map(a=>`<div class="notice" role="note"><b>הודעה מרינה</b><p>${esc(a.text)}</p></div>`).join(''),pwBanner=d.defaultPw?`<div class="banner pay"><div><b>הסיסמה שלך היא עדיין מספר הטלפון</b><span>כדי לשמור על החשבון, כדאי להחליף שם משתמש וסיסמה בהגדרות.</span></div><button class="ghost sm" data-go="set">להגדרות</button></div>`:'';
+  const notices=(d.announcements||[]).map(a=>a.seen?`<div class="notice seen" role="note"><b>הודעה מרינה · סומנה כנקראה</b><p>${esc(a.text)}</p></div>`:`<div class="notice" role="note"><b>הודעה מרינה</b><p>${esc(a.text)}</p><button class="sm" data-seen="${a.id}">ראיתי</button></div>`).join(''),pwBanner=d.defaultPw?`<div class="banner pay"><div><b>הסיסמה שלך היא עדיין מספר הטלפון</b><span>כדי לשמור על החשבון, כדאי להחליף שם משתמש וסיסמה בהגדרות.</span></div><button class="ghost sm" data-go="set">להגדרות</button></div>`:'';
   setApp(`<main>${notices}${banner}${pwBanner}<div class="card"><h2 style="margin-bottom:12px">שלום ${esc(d.name)}</h2>
   <div class="kpis"><div class="kpi"><i>${ICON.dumbbell}</i><div><b>${d.remaining}</b><span>אימונים שנותרו</span></div></div><div class="kpi"><i>${ICON.bottle}</i><div><b>${d.done}</b><span>בוצעו</span></div></div>
   <div class="kpi"><i>${ICON.mat}</i><div><b>${d.credits}</b><span>שיעורים להשלמה</span></div></div>
@@ -480,7 +481,7 @@ function renderMember(){
   if(mDay&&t==='cal')openDay(mDay);
 }
 function planModal(){
-  const {d,classes}=MD,opts=(sel,none)=>(none?'<option value="">ללא, פעם בשבוע</option>':'')+classes.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(lbl(c))}${c.free<1?' (מלא)':''}</option>`).join('');
+  const {d,classes}=MD,opts=(sel,none)=>(none?'<option value="">ללא, פעם בשבוע</option>':'')+classes.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(lbl(c))}${!c.open?' (מלא)':''}</option>`).join('');
   const pr=d.planRequest,e=openModal(`<form><h3 style="text-align:center">שינוי מנוי</h3><p class="note">בחרי את השיעורים הקבועים שלך, פעם או פעמיים בשבוע. הבקשה תגיע לרינה, והשינוי ייכנס אחרי שתאשר. ייתכן שיהיה עדכון בתשלום.</p>
   <label>שיעור קבוע</label><select name="c1">${opts(pr?pr.classId:d.classId)}</select><label>שיעור שני (אם רוצים פעמיים בשבוע)</label><select name="c2">${opts(pr?pr.classId2:d.classId2,true)}</select>
   <label>הערה לרינה (אופציונלי)</label><input name="note" maxlength="300"><p class="err" role="alert"></p><button class="sec" style="width:100%">שליחת בקשה</button><button type="button" class="link" data-n>ביטול</button></form>`,{label:'שינוי מנוי'});
@@ -490,6 +491,7 @@ function planModal(){
 }
 function bindMember(){
   on('[data-go]',b=>setTab(b.dataset.go));
+  on('[data-seen]',async b=>{await api('/announcements/'+b.dataset.seen+'/seen','POST');toast('סומן שראית את ההודעה');await memberView()});
   on('[data-plan]',async()=>planModal());
   on('[data-prc]',async()=>{await api('/plan-request','DELETE');toast('הבקשה בוטלה');await memberView()});
   on('[data-renew]',async()=>{if(!await confirmBox('המשך מנוי',`להמשיך את המנוי? יתווספו ${12} אימונים לשיבוץ הקבוע שלך, ללא צורך באישור. את התשלום מעבירים לרינה, ועד שתרשום אותו יופיע "ממתין לתשלום".`,'המשך מנוי'))return;
@@ -503,7 +505,7 @@ function bindMember(){
   on('[data-c]',async b=>{if(!await confirmBox('שיעור השלמה','להירשם לשיעור ההשלמה?','הרשמה'))return;
     await api('/makeup','POST',{classId:+b.dataset.c,date:b.dataset.d});toast('נרשמת לשיעור ההשלמה');await memberView()});
 }
-const slotBtn=s=>s.free>0?`<button class="sm sec" data-c="${s.classId}" data-d="${s.date}">${esc(s.time)}${s.type?' · '+esc(s.type):''} · ${s.free} פנויים</button>`:s.onList?`<span class="tag x">${esc(s.time)} · ברשימת המתנה</span>`:`<button class="sm ghost" data-w="${s.classId}" data-d="${s.date}">${esc(s.time)}${s.type?' · '+esc(s.type):''} · מלא, רשימת המתנה</button>`;
+const slotBtn=s=>s.open?`<button class="sm sec" data-c="${s.classId}" data-d="${s.date}">${esc(s.time)}${s.type?' · '+esc(s.type):''} · יש מקום</button>`:s.onList?`<span class="tag x">${esc(s.time)} · ברשימת המתנה</span>`:`<button class="sm ghost" data-w="${s.classId}" data-d="${s.date}">${esc(s.time)}${s.type?' · '+esc(s.type):''} · מלא, רשימת המתנה</button>`;
 const ilToday=()=>new Date().toLocaleDateString('en-CA',{timeZone:TZ}),dayOfMs=ms=>new Date(ms).toLocaleDateString('en-CA',{timeZone:TZ}),hmOf=ms=>new Date(ms).toLocaleTimeString('he-IL',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
 const addM=(ym,n)=>{const[y,m]=ym.split('-').map(Number);return new Date(Date.UTC(y,m-1+n,1)).toISOString().slice(0,7)};
 function renderMonth(d,slots){
@@ -511,7 +513,7 @@ function renderMonth(d,slots){
   const today=ilToday();if(!mMonth)mMonth=today.slice(0,7);
   const by={},slot=k=>by[k]??={s:[],n:[],o:0,l:[]};
   d.bookings.filter(b=>b.status!=='pending').forEach(b=>slot(dayOfMs(b.starts_at)).s.push(b));(d.notes||[]).forEach(n=>slot(n.date).n.push(n));
-  slots.forEach(s=>{const x=slot(s.date);x.l.push(s);if(d.credits>=1&&s.free>0)x.o++});
+  slots.forEach(s=>{const x=slot(s.date);x.l.push(s);if(d.credits>=1&&s.open)x.o++});
   $('#mmt').textContent=monthName(mMonth);
   $('#mm').innerHTML=monthGrid(mMonth,day=>{const x=by[day]||{s:[],n:[],o:0,l:[]};
     return{max:4,od:x.o>0,aria:[x.s.length?'יש אימון':'',x.o?'יש מקום להשלמה':''].filter(Boolean).join(', '),
@@ -525,7 +527,7 @@ function openDay(day){
   const ent=openModal(`<h3>${esc(fmtDay(day))}</h3>
   ${sess.map(b=>{const past=b.status==='booked'&&b.starts_at<Date.now();return `<div class="ev${b.status==='cancelled'?' off':''}"><b>${esc(hmOf(b.starts_at))}</b>${b.type?' '+esc(b.type):''} ${b.kind==='makeup'?'<span class="tag">השלמה</span>':''}${b.status==='cancelled'?`<span class="tag x">${b.closed?'בוטל על ידי הסטודיו':'בוטל'}</span>`:past?'<span class="tag">בוצע</span>':''}<div>${b.canCancel?`<button class="sm" data-x="${b.id}">ביטול שיעור</button>`:''}${b.canRestore?`<button class="sm sec" data-r="${b.id}">הפעלה מחדש</button>`:''}</div></div>`}).join('')}
   ${wl.map(w=>`<div class="ev wl"><b>${esc(hmOf(w.starts_at))}</b> <span class="tag x">ברשימת המתנה</span><div><button class="sm grey" data-wl="${w.id}">יציאה מהרשימה</button></div></div>`).join('')}
-  ${open.length?(d.credits>=1?`<p class="note" style="margin:10px 0 0">שיעורים להשלמה:</p><div class="slots">${open.map(slotBtn).join('')}</div>`:`<p class="note" style="margin:10px 0 0">שיעורים בסטודיו ביום הזה:</p><div class="slots">${open.map(l=>`<span class="tag${l.free<1?' x':''}">${esc(l.time)}${l.type?' · '+esc(l.type):''} · ${l.free>0?l.free+' פנויים':'מלא'}</span>`).join('')}</div>`):''}
+  ${open.length?(d.credits>=1?`<p class="note" style="margin:10px 0 0">שיעורים להשלמה:</p><div class="slots">${open.map(slotBtn).join('')}</div>`:`<p class="note" style="margin:10px 0 0">שיעורים בסטודיו ביום הזה:</p><div class="slots">${open.map(l=>`<span class="tag${!l.open?' x':''}">${esc(l.time)}${l.type?' · '+esc(l.type):''} · ${l.open?'יש מקום':'מלא'}</span>`).join('')}</div>`):''}
   ${!sess.length&&!wl.length&&!open.length?'<p class="note">אין אימון ביום הזה.</p>':''}
   <p class="note" style="margin:14px 0 0"><b>התזכורות שלי</b></p>
   ${notes.map(n=>`<div class="nt"><span class="nx">${n.time?`<b>${esc(n.time)}</b> `:''}${esc(n.text)}</span><button class="x" data-nd="${n.id}" title="מחיקה" aria-label="מחיקת תזכורת">×</button></div>`).join('')||'<p class="note" style="margin:4px 0">עוד אין כלום.</p>'}
@@ -585,7 +587,7 @@ function renderAdmin(){
      <label class="att" style="margin-top:12px"><input type="checkbox" id="mm2" ${status.mailEnabled&&status.withEmail?'':'disabled'}> לשלוח גם במייל (${status.withEmail} מתאמנות עם כתובת מייל)</label>
      ${status.mailEnabled?'':'<p class="note">שליחת מיילים עדיין לא הופעלה באתר, ראי הגדרות.</p>'}
      <p class="err" id="em2" role="alert"></p><button class="sec">פרסום</button></form></div>
-     <div class="card"><h2>הודעות פעילות</h2>${anns.map(a=>`<div class="row"><span style="white-space:pre-wrap;flex:1;min-width:200px">${esc(a.text)}<span class="note"> · ${esc(fmtD(ilDateOf(a.createdAt)))}${a.emailed?` · נשלח במייל ל-${a.emailed}`:''}</span></span><button class="sm grey" data-ad="${a.id}">הסרה</button></div>`).join('')||empty('אין הודעות פעילות.')}</div>`,
+     <div class="card"><h2>הודעות פעילות</h2>${anns.map(a=>`<div class="row"><span style="white-space:pre-wrap;flex:1;min-width:200px">${esc(a.text)}<span class="note"> · ${esc(fmtD(ilDateOf(a.createdAt)))}${a.emailed?` · נשלח במייל ל-${a.emailed}`:''}</span></span><span style="display:flex;gap:6px;align-items:center"><span class="tag${a.seenCount<a.total?' x':''}">ראו ${a.seenCount} מתוך ${a.total}</span><button class="sm ghost" data-aw="${a.id}">מי ראו</button><button class="sm grey" data-ad="${a.id}">הסרה</button></span></div>`).join('')||empty('אין הודעות פעילות.')}</div>`,
    site:`<div class="card"><h2>הדף הראשי של האתר</h2><p class="note">זה הדף שרואים כשנכנסים לאתר לפני ההתחברות. לוח השיעורים בו נלקח אוטומטית מהשיעורים הקבועים. <a href="/?home=1" target="_blank" rel="noopener" style="color:var(--purple)">לצפייה בדף</a></p>
      <form id="fs2" style="max-width:640px"><label>משפט פתיחה (מתחת לשם הסטודיו)</label><input id="st" maxlength="100" value="${esc(site.tagline)}"><label>על הסטודיו</label><textarea id="sa" rows="5" maxlength="1200">${esc(site.about)}</textarea>
      <div class="grid2"><div><label>טלפון ליצירת קשר (גם לוואטסאפ)</label><input id="sp" type="tel" maxlength="20" value="${esc(site.phone)}" dir="ltr" style="text-align:right"></div><div><label>כתובת (אופציונלי)</label><input id="sd" maxlength="120" value="${esc(site.address)}"></div></div>
@@ -685,6 +687,8 @@ function bindAdmin(t){
     submit('#fm2','#em2',async()=>{const mail=$('#mm2').checked,text=$('#mt2').value;
       if(mail&&!await confirmBox('שליחה במייל',`ההודעה תפורסם באתר ותישלח במייל ל-${AD.status.withEmail} מתאמנות. אי אפשר לבטל שליחה אחרי שהיא יצאה.`,'פרסום ושליחה'))return;
       const r=await api('/admin/announcements','POST',{text,email:mail});toast(r.recipients?`ההודעה פורסמה ונשלחה ל-${r.recipients} מתאמנות`:'ההודעה פורסמה');await adminView()});
+    on('[data-aw]',async b=>{const a=AD.anns.find(x=>x.id==b.dataset.aw),list=arr=>arr.length?arr.map(p=>`<div class="row"><span>${esc(p.name)}</span><a href="tel:${esc(String(p.phone||'').replace(/[^\d+]/g,''))}" dir="ltr" style="color:var(--purple)">${esc(p.phone||'')}</a></div>`).join(''):'<p class="note">אין.</p>';
+      const e=openModal(`<h3>מי ראו את ההודעה</h3><p class="note">${esc(a.text.slice(0,140))}${a.text.length>140?'…':''}</p><h3 style="margin-top:10px">עוד לא ראו (${a.unseen.length})</h3>${list(a.unseen)}<h3 style="margin-top:16px">ראו (${a.seenCount})</h3>${list(a.seen)}<button type="button" class="link" data-n>סגירה</button>`,{label:'מי ראו את ההודעה',focus:false});e.m.querySelector('[data-n]').onclick=()=>e.close()});
     on('[data-ad]',async b=>{if(!await confirmBox('הסרת הודעה','להסיר את ההודעה? היא תיעלם מהעמוד של המתאמנות.','הסרה',true))return;await api('/admin/announcements/'+b.dataset.ad,'DELETE');await reload('ההודעה הוסרה')});
   }
   if(t==='add')submit('#af','#ae',async()=>{await api('/admin/members','POST',{name:$('#an').value,phone:$('#ap').value,classId:$('#ac').value,classId2:$('#ac2').value,startDate:$('#as').value,sessions:$('#aq').value});
@@ -698,14 +702,26 @@ const sessBlock=s=>`<div class="sess${s.closed?' closed':''}"><div class="row"><
 function bindSessions(root){ // נוכחות, ביטול אימון והחזרתו, בתוך אזור נתון (חלונית יום או תצוגה שבועית)
   const all=(sel,fn)=>root.querySelectorAll(sel).forEach(b=>b.onclick=()=>act(b,()=>fn(b)));
   root.querySelectorAll('[data-at]').forEach(c=>c.onchange=()=>act(c,async()=>{try{await api('/admin/attendance','POST',{id:+c.dataset.at,attended:c.checked})}catch(x){c.checked=!c.checked;throw x}}));
-  all('[data-cl]',async b=>{if(!await confirmBox('ביטול אימון','לבטל את האימון? כל הרשומות יקבלו זכות להשלמה.','ביטול אימון',true))return;const[c,d]=b.dataset.cl.split('|');await api('/admin/close','POST',{classId:+c,date:d});toast('האימון בוטל');if(calMode==='month')openDayA=d;await adminView()});
+  all('[data-cl]',async b=>{if(!await confirmBox('ביטול אימון','לבטל את האימון? כל הרשומות יקבלו זכות להשלמה.','ביטול אימון',true))return;const[c,d]=b.dataset.cl.split('|');const r=await api('/admin/close','POST',{classId:+c,date:d});toast('האימון בוטל');await announceClose(c,d,r);if(calMode==='month')openDayA=d;await adminView()});
   all('[data-ro]',async b=>{const[c,d]=b.dataset.ro.split('|');await api('/admin/reopen','POST',{classId:+c,date:d});toast('האימון הוחזר');if(calMode==='month')openDayA=d;await adminView()});
 }
+let SESS=[];
+function announceClose(c,d,r){return new Promise(res=>{ // אחרי ביטול אימון: חלונית עם הודעה מוכנה לפרסום
+  const s=SESS.find(x=>x.classId==c&&x.date===d)||{time:'',type:''},text=`האימון של ${fmtDay(d)} בשעה ${s.time}${s.type?' ('+s.type+')':''} בוטל. כל הרשומות לאימון יקבלו שיעור השלמה, ואפשר לבחור אותו באתר בכל יום אחר שיש בו מקום. סליחה על אי הנוחות.`;
+  const mailOk=AD.status.mailEnabled&&r.withEmail>0;
+  const e=openModal(`<form><h3>האימון בוטל. לפרסם הודעה?</h3><p class="note">${r.registered?`${r.registered} רשומות קיבלו זכות להשלמה. `:'לא היו רשומות לאימון הזה. '}ההודעה תופיע בראש העמוד אצל כל המתאמנות.</p>
+  <label>ההודעה</label><textarea name="t" rows="5" maxlength="1000" required>${esc(text)}</textarea>
+  <label class="att" style="margin-top:12px"><input type="checkbox" name="m" ${mailOk?'checked':'disabled'}> לשלוח גם במייל לרשומות לאימון (${r.withEmail})</label>${!AD.status.mailEnabled?'<p class="note">שליחת מיילים עדיין לא הופעלה באתר.</p>':''}
+  <p class="err" role="alert"></p><button class="sec" style="width:100%">פרסום ההודעה</button><button type="button" class="link" data-n>בלי הודעה</button></form>`,{label:'הודעה על ביטול אימון',stat:true,onClose:()=>res()});
+  const f=e.m.querySelector('form');e.m.querySelector('[data-n]').onclick=()=>e.close();
+  f.onsubmit=async ev=>{ev.preventDefault();const b=f.querySelector('button.sec'),er=f.querySelector('.err');er.textContent='';busy(b,true);
+    try{const v=f.elements,x=await api('/admin/announcements','POST',{text:v.t.value,email:v.m.checked,memberIds:r.memberIds});toast(x.recipients?`ההודעה פורסמה ונשלחה ל-${x.recipients} רשומות`:'ההודעה פורסמה');e.close()}catch(x){if(x.expired)fail(x);else er.textContent=x.message}finally{busy(b,false)}};
+})}
 async function stepCal(n){if(calMode==='week')await loadWeek(addD(wkStart||ilToday(),7*n));else{calMonth=addM(calMonth||ilToday().slice(0,7),n);await loadCal()}}
 async function loadCal(){
   if(calMode==='week')return loadWeek(wkStart||ilToday());
   const r=await api('/admin/month?month='+(calMonth||ilToday().slice(0,7)));if(!$('#cv'))return;
-  calMonth=r.month;AM=r;$('#ct').textContent=monthName(r.month);
+  calMonth=r.month;AM=r;SESS=r.sessions;$('#ct').textContent=monthName(r.month);
   const by={};r.sessions.forEach(x=>(by[x.date]??=[]).push(x));
   $('#cv').innerHTML=monthGrid(r.month,day=>{const ss=by[day]||[];
     return{max:4,has:ss.some(x=>x.closed||x.people.length),aria:ss.map(x=>x.closed?`${x.time} בוטל`:`${x.time}, ${x.people.length} רשומות`).join('; '),
@@ -721,7 +737,7 @@ function openDayAdmin(day){
   dayAEnt=e;e.m.querySelector('[data-n]').onclick=()=>e.close();bindSessions(e.m);
 }
 async function loadWeek(start){
-  const w=await api('/admin/week?start='+start);wkStart=w.start;if(!$('#cv'))return;
+  const w=await api('/admin/week?start='+start);wkStart=w.start;SESS=w.sessions;if(!$('#cv'))return;
   const by={};w.sessions.forEach(s=>(by[s.date]??=[]).push(s));
   $('#ct').textContent=fmtD(w.start)+' – '+fmtD(w.end);
   $('#cv').innerHTML=Array.from({length:7},(_,i)=>addD(w.start,i)).map(d=>`<div class="day"><b>${esc(fmtDay(d))}</b>${(by[d]||[]).map(sessBlock).join('')||'<div class="note">אין שיעורים ביום הזה</div>'}</div>`).join('');
