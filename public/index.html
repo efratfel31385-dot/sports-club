@@ -590,7 +590,9 @@ function renderAdmin(){
      ${pend.map(m=>`<div class="row"><span>${esc(m.name)} <span class="tag x">ממתינה לאישור</span></span><button class="sm" data-ap="${m.id}">אישור</button></div>`).join('')}
      ${soon.map(m=>`<div class="row"><span>${esc(m.name)} <span class="tag x">המנוי מסתיים ב-${fmtD(m.subEnd)}</span></span><button class="sm ghost" data-rn="${m.id}">חידוש</button></div>`).join('')}
      ${unpaid.length?`<div class="row"><span><b>${unpaid.length}</b> מנויות עוד לא שילמו</span><button class="sm ghost" data-go="pay">לתשלומים</button></div>`:''}
-     ${!pend.length&&!soon.length&&!unpaid.length&&!reqs.length?empty('הכול מטופל, אין כרגע משהו שדורש טיפול.','medal'):''}</div>`,
+     ${!pend.length&&!soon.length&&!unpaid.length&&!reqs.length?empty('הכול מטופל, אין כרגע משהו שדורש טיפול.','medal'):''}</div>
+     <div class="card"><h2>הצהרת בריאות ונהלי רישום</h2><p class="note">החתימה נעשית על <b>הטאבלט של הסטודיו</b>, במסך נפרד שעובד גם בלי אינטרנט. ההצהרות החתומות נשמרות מוצפנות בטאבלט בלבד, ולא באתר הזה, ולכן אי אפשר לראות אותן כאן.</p>
+     <p class="note" style="margin-top:8px">בטאבלט: לפתוח את הכתובת <b dir="ltr">${esc(location.origin)}/sign</b>, ואז להוסיף למסך הבית.</p><a href="/sign" target="_blank" rel="noopener" class="lp-pb" style="display:inline-block;padding:10px 28px">פתיחת מסך החתימה</a></div>`,
    mem:`<div class="card"><h2>המשתתפות (${ms.length}) <button class="sm ghost" id="ex">ייצוא לאקסל</button></h2>
      <input type="search" id="q" value="${esc(q)}" placeholder="חיפוש לפי שם או טלפון" aria-label="חיפוש משתתפת" style="margin-bottom:10px">
      <div class="tabs" id="fl">${[['all','הכול'],['unpaid','לא שילמו'],['soon','מסתיימות בקרוב'],['pending','ממתינות לאישור']].map(([k,x])=>`<button data-f="${k}" class="${flt===k?'on':''}">${x}</button>`).join('')}</div><div id="mt"></div></div>`,
