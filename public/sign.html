@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Studio Rina · הצהרה וחתימה</title>
+<link rel="manifest" href="/sign.webmanifest">
+<link rel="icon" type="image/png" href="/sign-icon-192.png">
+<link rel="apple-touch-icon" href="/sign-icon-192.png">
+<meta name="theme-color" content="#7a4390">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="חתימות">
+<style>
+@font-face{font-family:Heebo;font-weight:100 900;font-display:swap;src:url(/heebo-hebrew-wght-normal.woff2) format('woff2');unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Heebo;font-weight:100 900;font-display:swap;src:url(/heebo-latin-wght-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{--bg:#fbf7f2;--ink:#2e2538;--muted:#776e82;--line:#ece5ef;--purple:#7d4a93;--purple-d:#5f3475;--lav:#f5eff9;--lav2:#e6d9ee;--peach:#fdeee0;--orange:#e8913a;--red:#c0453a;--green:#3d8b66}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:17px}
+body{margin:0;font-family:Heebo,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+main{max-width:820px;margin:0 auto;padding:22px 18px 40px}
+h1{font-size:1.7rem;margin:0 0 8px}h2{font-size:1.3rem;margin:0 0 12px}h3{margin:0 0 8px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;margin-bottom:16px;box-shadow:0 1px 2px rgba(60,35,80,.05),0 8px 24px rgba(60,35,80,.06)}
+label{display:block;margin:14px 0 6px;font-size:.92rem;font-weight:500;color:var(--muted)}
+input[type=text],input[type=tel],input[type=password],textarea{width:100%;padding:13px 15px;border:1.5px solid #ddd3e3;border-radius:12px;font:inherit;background:#fff;color:var(--ink)}
+textarea{resize:vertical}
+input:focus,textarea:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 3px rgba(125,74,147,.16)}
+button{background:var(--purple);color:#fff;border:1.5px solid var(--purple);border-radius:12px;padding:13px 26px;min-height:52px;font:inherit;font-weight:600;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(1px)}
+button.ghost{background:#fff;color:var(--purple);border-color:var(--lav2)}
+button.grey{background:#efe9f2;color:#58505f;border-color:#efe9f2}
+button.danger{background:var(--red);border-color:var(--red)}
+button.sm{min-height:40px;padding:7px 16px;font-size:.9rem;border-radius:10px}
+button:disabled{opacity:.45}
+.link{background:none;border:0;color:var(--purple);text-decoration:underline;min-height:0;padding:8px;font-weight:500}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.row.between{justify-content:space-between}
+.err{color:var(--red);min-height:1.3em;margin:10px 0 0;font-size:.95rem}
+.note{color:var(--muted);font-size:.92rem;line-height:1.6}
+.logo{text-align:center;margin:10px 0 6px}.logo img{height:90px;width:auto;mix-blend-mode:multiply}
+.steps{display:flex;gap:8px;margin:0 0 18px}.steps i{flex:1;height:6px;border-radius:3px;background:var(--lav2)}.steps i.on{background:var(--purple)}
+.q{border-bottom:1px solid var(--line);padding:12px 0}.q:last-of-type{border-bottom:0}
+.q p{margin:0 0 8px;font-weight:500}
+.yn{display:flex;gap:10px}
+.yn label{margin:0;flex:0 0 auto;min-width:92px;text-align:center;padding:10px 18px;border:1.5px solid var(--lav2);border-radius:12px;color:var(--ink);font-weight:600;cursor:pointer}
+.yn input{display:none}
+.yn input:checked+span{color:#fff}
+.yn label:has(input:checked){background:var(--purple);border-color:var(--purple);color:#fff}
+.yn label:has(input[value=no]:checked){background:var(--green);border-color:var(--green)}
+.qh{margin:16px 0 0;font-weight:700;color:var(--purple-d)}
+.guide{white-space:pre-wrap;background:var(--lav);border-radius:12px;padding:14px 16px;margin-top:18px;font-size:.93rem;line-height:1.7}
+.yesnote{margin-top:10px;background:var(--peach);border-inline-start:5px solid var(--orange);border-radius:12px;padding:12px 16px;font-weight:600}
+.yesnote[hidden]{display:none}
+.declare{white-space:pre-wrap;border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;background:#fffdfb;line-height:1.7;font-size:.95rem}
+.tag{display:inline-block;padding:1px 10px;border-radius:99px;font-size:.78rem;font-weight:600;background:var(--lav);color:var(--purple-d);margin-inline-start:6px}.tag.x{background:var(--peach);color:#b9651a}.tag.r{background:#fbe3df;color:var(--red)}
+.terms{max-height:46vh;overflow:auto;white-space:pre-wrap;border:1.5px solid var(--line);border-radius:14px;padding:16px 18px;background:#fffdfb;line-height:1.75;-webkit-user-select:text;user-select:text}
+.chk{display:flex;gap:12px;align-items:flex-start;margin:16px 0 4px;color:var(--ink);font-size:1rem;cursor:pointer}
+.chk input{width:26px;height:26px;flex:0 0 26px;accent-color:var(--purple);margin-top:2px}
+canvas{display:block;width:100%;height:260px;border:2px dashed var(--lav2);border-radius:14px;background:#fff;touch-action:none;cursor:crosshair}
+.big{display:flex;flex-direction:column;align-items:center;text-align:center;padding:40px 10px}
+.big button{font-size:1.25rem;padding:18px 44px;min-height:64px;margin-top:22px}
+.ok{width:74px;height:74px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;margin:0 auto 16px}
+.ok svg{width:40px;height:40px}
+.tabs{display:flex;gap:6px;margin-bottom:16px;background:var(--lav);padding:5px;border-radius:14px}
+.tabs button{flex:1;background:transparent;color:var(--muted);border:0;min-height:44px;padding:8px}
+.tabs button.on{background:#fff;color:var(--purple-d);box-shadow:0 1px 3px rgba(60,35,80,.15)}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.item:last-child{border-bottom:0}.item:active{background:var(--lav)}
+.modal{position:fixed;inset:0;background:rgba(46,37,56,.55);display:flex;align-items:center;justify-content:center;padding:18px;z-index:50}
+.modal .mb{background:#fff;border-radius:20px;padding:24px;max-width:440px;width:100%;max-height:90vh;overflow:auto}
+.modal.wide .mb{max-width:760px}
+#toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 22px;border-radius:12px;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+.spin{width:30px;height:30px;border:3px solid var(--lav2);border-top-color:var(--purple);border-radius:50%;animation:sp .8s linear infinite;margin:30px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* מסמך לתצוגה ולהדפסה */
+.sheet{background:#fff;color:#000;padding:26px;border:1px solid var(--line);border-radius:10px;line-height:1.6;font-size:.95rem;-webkit-user-select:text;user-select:text}
+.sheet h2{text-align:center;margin:0 0 4px}.sheet .sub{text-align:center;color:#555;margin:0 0 16px}
+.sheet table{width:100%;border-collapse:collapse;margin:8px 0}.sheet td{border-bottom:1px solid #ddd;padding:6px 4px;vertical-align:top}
+.sheet .tx{white-space:pre-wrap;border:1px solid #ddd;padding:10px 12px;margin:8px 0;border-radius:6px;background:#fcfcfc}
+.sheet img{max-width:320px;max-height:140px;border:1px solid #ccc;border-radius:6px;display:block;margin-top:6px}
+.sheet .meta{color:#555;font-size:.82rem;margin-top:12px}
+header.top{position:sticky;top:0;z-index:30;background:#fff;border-top:3px solid var(--purple);box-shadow:0 1px 0 var(--line),0 4px 16px rgba(60,35,80,.05);padding:6px 20px;display:flex;align-items:center;gap:16px}
+header.top img{height:48px;width:auto;mix-blend-mode:multiply;display:block}
+header.top span{font-weight:700;color:var(--purple-d);font-size:1.05rem}
+body.home header.top{display:none}
+.signhero{min-height:100vh;background:linear-gradient(rgba(46,37,56,.3),rgba(46,37,56,.45)),url(/studio1.png) center/cover #3d2150;display:flex;align-items:center;justify-content:center;padding:22px}
+.signhero .box{background:rgba(255,255,255,.97);border-radius:22px;padding:30px 28px 22px;width:100%;max-width:520px;text-align:center;box-shadow:0 20px 60px rgba(30,15,45,.35)}
+.signhero .box img{height:104px;width:auto;mix-blend-mode:multiply;display:block;margin:0 auto 10px}
+.signhero .box button.main{font-size:1.25rem;padding:18px 48px;min-height:64px;margin-top:18px;width:100%}
+.icons{display:flex;justify-content:center;gap:12px;margin:6px 0 14px}.icons svg{width:38px;height:38px}
+.hd{display:flex;align-items:center;gap:12px}.hd i{width:42px;height:42px;flex:0 0 42px;display:block}.hd i svg{width:100%;height:100%}
+#print{display:none}
+@media print{header.top{display:none!important}body>*:not(#print){display:none!important}#print{display:block!important;padding:0}#print .sheet{border:0;border-radius:0;padding:0}@page{margin:16mm}}
+@media(max-width:560px){main{padding:14px 12px 30px}.card{padding:18px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top" id="top"><img src="/logo.png" alt="Studio Rina"><span>הצהרת בריאות ונהלי רישום</span></header>
+<div id="app"></div>
+<div id="print"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+'use strict';
+/* ===== כלים ===== */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc=new TextEncoder(),dec=new TextDecoder();
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3200)};
+const fmtDT=ms=>new Date(ms).toLocaleString('he-IL',{dateStyle:'medium',timeStyle:'short'});
+const digits=s=>String(s||'').replace(/\D/g,'');
+
+/* ===== נוסחי ברירת מחדל (נוסח לדוגמה: יש לאשר מול עורך דין. הנהלים הם הנוסח של רינה) ===== */
+const DEFAULT_TEXTS={version:1,updatedAt:0,
+ terms:`נהלי רישום
+
+מתאמנת יקרה!
+
+- ההרשמה מראש לשלושה חודשים.
+
+- ניתן להשלים אימונים במקרה של היעדרות, אם עדכנו על כך עד ל-12 שעות לפני האימון. ביטול אימון בוקר יתבצע עד לשעה 9 בערב שלפני האימון.
+
+- מימוש האימונים יתבצע בתוך תקופת המנוי בלבד (שלושה חודשים). אחריות המתאמנת לוודא את תאריך סיום המנוי בעת פתיחתו.
+
+ביצוע תשלום:
+בתחילת המנוי עבור חודשיים בלבד ולאחר מכן - תשלום עבור החודש השלישי (גם אם לא מימשת עדיין את כל האימונים לחודש זה).
+
+בהצלחה!`,
+ rev:2,askId:true,
+ intro:'טופס הצהרת בריאות למבקש להתאמן בחדר כושר. אנא קראי את השאלות בצורה יסודית וענִי על כל שאלה בכנות. (האמור בשאלון מנוסח בלשון זכר מטעמי נוחות, אך הוא מיועד גם לנקבה.)',
+ questions:['1. האם הרופא שלך אמר לך שאתה סובל ממחלת לב?',
+  '# 2. האם אתה חש כאבים בחזה (אנא סמן את תשובתך בכל אחת מהאפשרויות המפורטות מטה):','א. בזמן מנוחה?','ב. במהלך פעילויות שגרה ביום-יום?','ג. בזמן שאתה מבצע פעילות גופנית?',
+  '# 3. האם במהלך השנה החולפת:','א. איבדת שיווי משקל עקב סחרחורות? (סמן "לא" אם הסחרחורות נבעו מנשימת יתר, כולל במהלך פעילות גופנית נמרצת)','ב. איבדת את הכרתך?',
+  '# 4. האם רופא אבחן שאתה סובל ממחלת האסתמה, ולכן בשלושת החודשים האחרונים:','א. נזקקת לטיפול תרופתי?','ב. סבלת מקוצר נשימה או מצפצופים?',
+  '# 5. האם אחד מבני משפחתך מדרגת קרבה ראשונה נפטר:','א. ממחלת לב?','ב. ממוות פתאומי בגיל מוקדם? (לפני גיל 55 אם מדובר בגבר, ולפני גיל 65 אם זו אישה)',
+  '6. האם הרופא שלך אמר לך ב-5 השנים האחרונות לבצע פעילות גופנית רק תחת השגחה רפואית?',
+  '7. האם הינך סובל ממחלה קבועה (כרונית), שאינה נזכרת בשאלות לעיל, העשויה למנוע או להגביל אותך בביצוע פעילות גופנית?'],
+ guidance:`חלק ב': הנחיות
+1. אם סימנת "כן" באחת מהשאלות שבחלק א' בטופס זה, לצורך קבלתך למכון הכושר עליך להמציא למכון הכושר גם תעודה רפואית מרופא לפיה הרופא מאשר כי אין סיכון לבריאותך באימון במכון כושר. מכון כושר יקבל מתאמן שהמציא תעודה רפואית שלא עברו 3 חודשים ממועד הנפקתה.
+2. אם ענית "לא" לכל השאלות שבחלק א' בטופס זה, מלא את ההצהרה שבחלק ג' לטופס זה וחתום עליה.
+3. בכל מקרה של שינוי במצבך הרפואי, יש להתייעץ עם רופא לגבי המשך פעילות במכון הכושר.
+
+* התועלת הבריאותית של פעילות גופנית סדירה ברורה; חשוב שיותר אנשים יהיו פעילים כל ימות השבוע; ביצוע פעילות גופנית מאוד בטוח לרוב האנשים; השאלון הזה יבהיר לך באלו מקרים עליך להתייעץ עם הרופא ולהביא תעודה רפואית שלך לפני שתתחיל להתאמן במכון כושר.
+
+חשוב להדגיש, מומלץ לבצע פעילות גופנית לאחר קבלת הדרכה ובאופן מדורג, במיוחד אם אתה מעל גיל 45 ובכוונתך לבצע פעילות בעצימות גבוהה ואינך רגיל לעשות זאת.`,
+ confirm:'אני, החתום מטה, מצהיר כי קראתי והבנתי את כל השאלות שבחלק א\' לטופס זה ומילאתי אותו בעצמי. אני מצהיר כי מסרתי ידיעות מלאות ונכונות אודות מצבי הרפואי בעבר ובהווה לפי השאלות שנשאלתי בשאלון האמור.\n\nידוע לי כי לאחר שנתיים מיום חתימתי על הצהרת בריאות זו, אדרש למלא הצהרת בריאות חדשה.'};
+
+/* ===== אחסון מקומי (IndexedDB) ===== */
+let db;
+const openDb=()=>new Promise((res,rej)=>{const r=indexedDB.open('studio-rina-sign',1);r.onupgradeneeded=()=>{r.result.createObjectStore('meta');r.result.createObjectStore('forms',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const tx=(st,mode,fn)=>new Promise((res,rej)=>{const t=db.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)});
+const dbGet=(st,k)=>tx(st,'readonly',s=>s.get(k)),dbAll=st=>tx(st,'readonly',s=>s.getAll()),dbDel=(st,k)=>tx(st,'readwrite',s=>s.delete(k));
+const dbPut=(st,v,k)=>tx(st,'readwrite',s=>k===undefined?s.put(v):s.put(v,k));
+
+/* ===== הצפנה: החתימות נשמרות מוצפנות, ורק קוד הניהול פותח אותן =====
+   כל הצהרה מוצפנת במפתח אקראי (AES-GCM), והמפתח ננעל במפתח ציבורי (RSA).
+   המפתח הפרטי נשמר מוצפן בקוד הניהול (PBKDF2 + AES-GCM). כך אפשר לשמור הצהרות בלי קוד, ולקרוא אותן רק עם קוד. */
+const RSA={name:'RSA-OAEP',hash:'SHA-256'};
+async function pinKey(pin,salt){const k=await crypto.subtle.importKey('raw',enc.encode(pin),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:300000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function wrapPriv(privRaw,pin){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await pinKey(pin,salt);return{salt:b64(salt),iv:b64(iv),priv:b64(new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,privRaw)))}}
+async function makeKeys(pin){const kp=await crypto.subtle.generateKey({...RSA,modulusLength:2048,publicExponent:new Uint8Array([1,0,1])},true,['encrypt','decrypt']);
+  const pub=new Uint8Array(await crypto.subtle.exportKey('spki',kp.publicKey)),priv=new Uint8Array(await crypto.subtle.exportKey('pkcs8',kp.privateKey));
+  return{pub:b64(pub),...await wrapPriv(priv,pin)}}
+async function unwrapPriv(meta,pin){const k=await pinKey(pin,unb64(meta.salt));return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(meta.iv)},k,unb64(meta.priv)))} // נכשל אם הקוד שגוי
+async function seal(obj,meta){const pub=await crypto.subtle.importKey('spki',unb64(meta.pub),RSA,false,['encrypt']),aes=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt']),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},aes,enc.encode(JSON.stringify(obj))),wk=await crypto.subtle.encrypt({name:'RSA-OAEP'},pub,await crypto.subtle.exportKey('raw',aes));
+  return{iv:b64(iv),ct:b64(new Uint8Array(ct)),wk:b64(new Uint8Array(wk))}}
+async function unseal(rec,priv){const raw=await crypto.subtle.decrypt({name:'RSA-OAEP'},priv,unb64(rec.wk)),aes=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+  return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(rec.iv)},aes,unb64(rec.ct))))}
+
+/* ===== מצב ===== */
+let META=null,TEXTS=DEFAULT_TEXTS,mode='kiosk',S=null,PRIV=null,CACHE=new Map(),idleT,pad=null,doneT;
+const getTexts=async()=>{const t=await dbGet('meta','texts');if(!t)return DEFAULT_TEXTS;if(!t.edited&&(t.rev||0)<DEFAULT_TEXTS.rev)return DEFAULT_TEXTS;return{...DEFAULT_TEXTS,...t}};
+function bump(){clearTimeout(idleT);const idle=mode==='manage'?5*60e3:4*60e3;idleT=setTimeout(()=>{if(mode==='manage'||(S&&S.step>0))goHome()},idle)}
+['pointerdown','keydown','input'].forEach(e=>document.addEventListener(e,bump,{passive:true}));
+function lockManage(){PRIV=null;CACHE=new Map()}
+function goHome(){clearTimeout(doneT);lockManage();S=null;pad=null;mode='kiosk';$$('.modal').forEach(m=>m.remove());viewHome()}
+const setApp=(h,home)=>{document.body.classList.toggle('home',!!home);$('#app').innerHTML=h;window.scrollTo(0,0);$$('.logo img,.signhero img,header.top img').forEach(i=>i.addEventListener('error',()=>{const t=document.createElement('h1');t.textContent='Studio Rina';i.replaceWith(t)},{once:true}))};
+function modal(inner,wide){const m=document.createElement('div');m.className='modal'+(wide?' wide':'');m.innerHTML=`<div class="mb" role="dialog" aria-modal="true">${inner}</div>`;document.body.appendChild(m);const close=()=>m.remove();m.addEventListener('mousedown',e=>{if(e.target===m)close()});return{m,close}}
+const confirmBox=(title,text,ok,danger)=>new Promise(res=>{const{m,close}=modal(`<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="row"><button class="${danger?'danger':''}" data-y>${esc(ok)}</button><button class="ghost" data-n>ביטול</button></div>`);m.querySelector('[data-y]').onclick=()=>{close();res(true)};m.querySelector('[data-n]').onclick=()=>{close();res(false)}});
+const logoHtml=`<div class="logo"><img src="/logo.png" alt="Studio Rina"></div>`;
+
+const G='stroke="#8a4f9e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
+const ICON={
+ bottle:`<svg viewBox="0 0 48 48"><rect x="19" y="3" width="10" height="7" rx="2" fill="#f2a15f" ${G}/><path d="M20 10h8v4c4 3 6 5 6 9v17a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4V23c0-4 2-6 6-9z" fill="#f1e9f8" ${G}/><path d="M15 29h18v11a3 3 0 0 1-3 3H18a3 3 0 0 1-3-3z" fill="#cfe8f5"/></svg>`,
+ dumbbell:`<svg viewBox="0 0 48 48"><g ${G}><rect x="3" y="17" width="7" height="14" rx="2" fill="#e4d8f2"/><rect x="10" y="12" width="7" height="24" rx="2" fill="#f2a15f"/><rect x="31" y="12" width="7" height="24" rx="2" fill="#f2a15f"/><rect x="38" y="17" width="7" height="14" rx="2" fill="#e4d8f2"/><path d="M17 24h14"/></g></svg>`,
+ mat:`<svg viewBox="0 0 48 48"><g ${G}><rect x="5" y="14" width="30" height="20" rx="3" fill="#e4d8f2"/><ellipse cx="36" cy="24" rx="7" ry="10" fill="#fde0c8"/><ellipse cx="36" cy="24" rx="2.5" ry="5" fill="#fff"/></g></svg>`,
+ ball:`<svg viewBox="0 0 48 48"><g ${G}><circle cx="24" cy="25" r="18" fill="#e4d8f2"/><path d="M10 18c8-6 20-6 28 0M10 32c8 6 20 6 28 0" fill="none"/></g><circle cx="17" cy="19" r="3" fill="#fff" opacity=".7"/></svg>`,
+ kettle:`<svg viewBox="0 0 48 48"><g ${G}><path d="M15 19v-4a9 9 0 0 1 18 0v4" fill="none"/><circle cx="24" cy="31" r="14" fill="#fde0c8"/></g><circle cx="19" cy="26" r="3" fill="#fff" opacity=".7"/></svg>`};
+const iconRow=()=>`<div class="icons">${['bottle','dumbbell','mat','ball','kettle'].map(k=>ICON[k]).join('')}</div>`;
+const hd=(ic,t)=>`<h2 class="hd"><i>${ICON[ic]}</i>${t}</h2>`;
+
+/* ===== מסך פתיחה והגדרה ראשונית ===== */
+function viewHome(){
+  if(!META)return viewSetup();
+  setApp(`<div class="signhero"><div class="box"><img src="/logo.png" alt="Studio Rina">${iconRow()}<h1>ברוכה הבאה</h1><p class="note">לפני שמתחילות להתאמן, נא למלא הצהרת בריאות, לקרוא את הנהלים ולחתום.</p><button class="main" id="go">התחלה</button>
+  <div class="row between" style="margin-top:16px"><span class="note">${'גרסת נוסח '+TEXTS.version}</span><button class="link" id="mg">ניהול</button></div></div></div>`,true);
+  $('#go').onclick=startForm;$('#mg').onclick=askPin;
+}
+function viewSetup(){
+  setApp(`<main><div class="card"><h2 class="hd"><i>${ICON.dumbbell}</i>הגדרה ראשונית (למנהלת בלבד)</h2>
+  <p class="note">ההצהרות נשמרות על הטאבלט הזה בלבד, מוצפנות. בחרי קוד ניהול: רק איתו אפשר לצפות בהצהרות, להדפיס ולגבות אותן. <b>אי אפשר לשחזר את הקוד.</b> בלי הקוד לא ניתן לפתוח הצהרות שנשמרו, לכן כדאי לרשום אותו במקום בטוח.</p>
+  <form id="fs"><label>קוד ניהול (לפחות 6 תווים)</label><input type="password" id="p1" autocomplete="new-password"><label>אימות הקוד</label><input type="password" id="p2" autocomplete="new-password">
+  <p class="err" id="e" role="alert"></p><button>שמירה והתחלה</button></form><p style="margin-top:18px"><button class="link" id="rs">יש לי קובץ גיבוי לשחזור</button></p></div></main>`);
+  $('#fs').onsubmit=async ev=>{ev.preventDefault();const a=$('#p1').value,b=$('#p2').value,e=$('#e');
+    if(a.length<6){e.textContent='הקוד חייב להכיל לפחות 6 תווים';return}if(a!==b){e.textContent='הקודים אינם זהים';return}
+    const btn=ev.target.querySelector('button');btn.disabled=true;btn.textContent='מכינה הצפנה…';
+    try{META=await makeKeys(a);await dbPut('meta',META,'keys');await dbPut('meta',{...DEFAULT_TEXTS,updatedAt:Date.now()},'texts');TEXTS=await getTexts();toast('ההגדרה הושלמה');viewHome()}catch(x){e.textContent='ההגדרה נכשלה: '+x.message;btn.disabled=false;btn.textContent='שמירה והתחלה'}};
+  $('#rs').onclick=()=>pickBackup();
+}
+
+/* ===== מילוי הצהרה וחתימה ===== */
+const isH=q=>q.startsWith('#'),qText=q=>isH(q)?q.replace(/^#\s*/,''):q;
+function startForm(){S={step:1,name:'',phone:'',age:'',idnum:'',answers:TEXTS.questions.map(()=>null),details:'',extra:'',confirm:false,terms:false,sig:null};bump();viewStep()}
+const stepsBar=n=>`<div class="steps">${[1,2,3,4].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`;
+function viewStep(){
+  const n=S.step;let h=`<main><div class="card">${stepsBar(n)}`;
+  if(n===1)h+=`${hd('bottle','פרטים אישיים')}<label>שם מלא</label><input type="text" id="nm" autocomplete="off" value="${esc(S.name)}">${TEXTS.askId?`<label>מספר תעודת זהות</label><input type="tel" id="id" inputmode="numeric" autocomplete="off" dir="ltr" style="text-align:right" value="${esc(S.idnum)}">`:''}<label>גיל</label><input type="tel" id="ag" inputmode="numeric" autocomplete="off" dir="ltr" style="text-align:right" value="${esc(S.age)}"><label>טלפון</label><input type="tel" id="ph" inputmode="tel" autocomplete="off" dir="ltr" style="text-align:right" value="${esc(S.phone)}">`;
+  if(n===2)h+=`${hd('dumbbell','חלק א\': שאלון רפואי')}<p class="note">${esc(TEXTS.intro)}</p>
+   ${TEXTS.questions.map((q,i)=>isH(q)?`<p class="qh">${esc(qText(q))}</p>`:`<div class="q"><p>${esc(q)}</p><div class="yn"><label><input type="radio" name="q${i}" value="no" ${S.answers[i]==='no'?'checked':''}>לא</label><label><input type="radio" name="q${i}" value="yes" ${S.answers[i]==='yes'?'checked':''}>כן</label></div></div>`).join('')}
+   <label>פרטים (חובה אם ענית "כן" באחד הסעיפים)</label><textarea id="dt" rows="3">${esc(S.details)}</textarea><label>עוד משהו שחשוב שנדע? (אופציונלי)</label><textarea id="ex" rows="2">${esc(S.extra)}</textarea>
+   <div class="guide" id="gd">${esc(TEXTS.guidance||'')}</div><div class="yesnote" id="yn" ${S.answers.includes('yes')?'':'hidden'}>ענית "כן" באחד הסעיפים: נדרשת תעודה רפואית כמפורט בהנחיות. נא לעדכן את רינה.</div>
+   <h3 style="margin-top:18px">חלק ג': הצהרה</h3><div class="declare">${esc(TEXTS.confirm)}</div><label class="chk"><input type="checkbox" id="cf" ${S.confirm?'checked':''}><span>קראתי והבנתי, ואני מאשרת את ההצהרה.</span></label>`;
+  if(n===3)h+=`${hd('mat','נהלי רישום')}<div class="terms" id="tm">${esc(TEXTS.terms)}</div><label class="chk"><input type="checkbox" id="tc" ${S.terms?'checked':''}><span>קראתי, הבנתי ואני מסכימה לנהלים.</span></label>`;
+  if(n===4)h+=`${hd('kettle','חתימה')}<p class="note">נא לחתום באצבע בתוך המסגרת.</p><canvas id="sg"></canvas><div class="row between" style="margin-top:10px"><button class="ghost sm" id="cl">ניקוי החתימה</button><span class="note" id="hint">עוד לא נחתם</span></div>`;
+  h+=`<p class="err" id="e" role="alert"></p><div class="row between" style="margin-top:12px"><button class="ghost" id="bk">${n===1?'ביטול':'חזרה'}</button><button id="nx">${n===4?'חתימה ושמירה':'המשך'}</button></div></div></main>`;
+  setApp(h);
+  if(n===4){const c=$('#sg');pad=makePad(c,ink=>{$('#hint').textContent=ink?'החתימה נקלטה':'עוד לא נחתם';if(ink)$('#e').textContent=''});$('#cl').onclick=()=>pad.clear()}
+  if(n===2)$$('.yn input').forEach(i=>i.onchange=()=>{collect();$('#yn').hidden=!S.answers.includes('yes')});
+  $('#bk').onclick=()=>{collect();if(S.step===1)goHome();else{S.step--;viewStep()}};
+  $('#nx').onclick=next;
+}
+function collect(){const g=id=>document.getElementById(id);if(g('nm'))S.name=g('nm').value.trim();if(g('id'))S.idnum=g('id').value.trim();if(g('ag'))S.age=g('ag').value.trim();if(g('ph'))S.phone=g('ph').value.trim();
+  TEXTS.questions.forEach((q,i)=>{if(isH(q))return;const r=document.querySelector(`input[name=q${i}]:checked`);if(r)S.answers[i]=r.value});
+  if(g('dt'))S.details=g('dt').value.trim();if(g('ex'))S.extra=g('ex').value.trim();if(g('cf'))S.confirm=g('cf').checked;if(g('tc'))S.terms=g('tc').checked}
+async function next(){
+  collect();const e=$('#e');let msg='';
+  if(S.step===1){if(S.name.length<2)msg='נא למלא שם מלא';else if(TEXTS.askId&&digits(S.idnum).length<5)msg='נא למלא מספר תעודת זהות';else if(!/^\d{1,3}$/.test(S.age)||+S.age<5||+S.age>110)msg='נא למלא גיל תקין';else if(digits(S.phone).length<9)msg='נא למלא מספר טלפון תקין'}
+  if(S.step===2){if(TEXTS.questions.some((q,i)=>!isH(q)&&!S.answers[i]))msg='נא לענות על כל הסעיפים';else if(S.answers.includes('yes')&&S.details.length<3)msg='נא לפרט בשדה "פרטים"';else if(!S.confirm)msg='נא לאשר את ההצהרה'}
+  if(S.step===3&&!S.terms)msg='נא לאשר שקראת והבנת את הנהלים';
+  if(S.step===4){if(!pad||!pad.hasInk())msg='נא לחתום בתוך המסגרת';else S.sig=pad.data()}
+  if(msg){e.textContent=msg;return}
+  if(S.step<4){S.step++;viewStep();return}
+  const btn=$('#nx');btn.disabled=true;btn.textContent='שומרת…';
+  try{await saveForm()}catch(x){e.textContent='השמירה נכשלה: '+x.message;btn.disabled=false;btn.textContent='חתימה ושמירה'}
+}
+async function saveForm(){
+  const now=Date.now(),vu=new Date(now);vu.setFullYear(vu.getFullYear()+2);
+  const payload={name:S.name,phone:S.phone,age:S.age,idnum:S.idnum,needsCert:S.answers.includes('yes'),validUntil:vu.getTime(),guidance:TEXTS.guidance,qa:TEXTS.questions.map((q,i)=>isH(q)?{h:true,q:qText(q)}:{q,a:S.answers[i]}),details:S.details,extra:S.extra,confirmText:TEXTS.confirm,intro:TEXTS.intro,terms:TEXTS.terms,version:TEXTS.version,signedAt:now,signature:S.sig};
+  const id=now.toString(36)+Math.random().toString(36).slice(2,8);
+  await dbPut('forms',{id,at:now,...await seal(payload,META)});
+  S=null;pad=null;
+  setApp(`<main><div class="card big">${iconRow()}<div class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h1>תודה, ההצהרה נשמרה</h1><p class="note">אפשר להתחיל להתאמן. המסך יחזור להתחלה בעוד רגע.</p><button class="ghost" id="hm">חזרה עכשיו</button></div></main>`);
+  $('#hm').onclick=goHome;doneT=setTimeout(goHome,7000);
+}
+function makePad(canvas,onInk){
+  const ctx=canvas.getContext('2d');let drawing=false,last=null,pts=0;
+  const size=()=>{const r=canvas.getBoundingClientRect(),d=window.devicePixelRatio||1;canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,r.width,r.height);ctx.lineWidth=2.8;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#1d2a5b'};
+  size();const pos=e=>{const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+  canvas.addEventListener('pointerdown',e=>{e.preventDefault();try{canvas.setPointerCapture(e.pointerId)}catch{}drawing=true;last=pos(e);ctx.beginPath();ctx.arc(last.x,last.y,1.4,0,7);ctx.fillStyle='#1d2a5b';ctx.fill();pts++;onInk(true)});
+  canvas.addEventListener('pointermove',e=>{if(!drawing)return;e.preventDefault();const p=pos(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;pts++});
+  const end=()=>{drawing=false};canvas.addEventListener('pointerup',end);canvas.addEventListener('pointercancel',end);canvas.addEventListener('pointerleave',end);
+  return{clear(){size();pts=0;onInk(false)},hasInk:()=>pts>10,data:()=>canvas.toDataURL('image/png')};
+}
+
+/* ===== ניהול (בקוד) ===== */
+function askPin(){
+  const{m,close}=modal(`<form><h3>כניסת מנהלת</h3><label>קוד ניהול</label><input type="password" id="pp" autocomplete="current-password"><p class="err" id="e" role="alert"></p><div class="row"><button>כניסה</button><button type="button" class="ghost" data-n>ביטול</button></div></form>`);
+  m.querySelector('#pp').focus();m.querySelector('[data-n]').onclick=close;
+  m.querySelector('form').onsubmit=async ev=>{ev.preventDefault();const e=m.querySelector('#e'),btn=ev.target.querySelector('button');btn.disabled=true;e.textContent='';
+    try{const raw=await unwrapPriv(META,m.querySelector('#pp').value);PRIV=await crypto.subtle.importKey('pkcs8',raw,RSA,false,['decrypt']);close();mode='manage';bump();viewManage('list')}
+    catch{e.textContent='הקוד שגוי';btn.disabled=false}};
+}
+async function loadAll(){
+  const recs=await dbAll('forms'),out=[];
+  for(const r of recs){if(!CACHE.has(r.id)){try{CACHE.set(r.id,await unseal(r,PRIV))}catch{CACHE.set(r.id,null)}}out.push({id:r.id,at:r.at,d:CACHE.get(r.id)})}
+  return out.sort((a,b)=>b.at-a.at);
+}
+async function viewManage(tab){
+  setApp(`<main><div class="tabs"><button data-t="list" class="${tab==='list'?'on':''}">הצהרות</button><button data-t="texts" class="${tab==='texts'?'on':''}">נוסחים</button><button data-t="backup" class="${tab==='backup'?'on':''}">גיבוי והגדרות</button><button data-t="out">יציאה</button></div><div id="mc"><div class="spin"></div></div></main>`);
+  $$('.tabs button').forEach(b=>b.onclick=()=>{b.dataset.t==='out'?goHome():viewManage(b.dataset.t)});
+  if(tab==='list')await tabList();if(tab==='texts')tabTexts();if(tab==='backup')await tabBackup();
+}
+let LF='all';
+const dstate=r=>{const d=r.d;if(!d)return{};const vu=d.validUntil||(r.at+2*365*864e5),now=Date.now();return{cert:!!d.needsCert,exp:vu<now,soon:vu>=now&&vu<now+60*864e5}};
+async function tabList(){
+  const all=await loadAll();
+  $('#mc').innerHTML=`<div class="card"><h2>הצהרות חתומות (${all.length})</h2><input type="text" id="sq" placeholder="חיפוש לפי שם או טלפון" aria-label="חיפוש"><div class="row" style="margin-top:10px" id="lf">${[['all','הכול'],['cert','נדרש אישור רפואי'],['exp','פג תוקף או עומד לפוג']].map(([k,l])=>`<button class="sm ${LF===k?'':'ghost'}" data-f="${k}">${l}</button>`).join('')}</div><div id="ls" style="margin-top:8px"></div>
+  <p class="note" style="margin-top:12px">הצהרה תקפה לשנתיים מיום החתימה, ואחר כך יש למלא הצהרה חדשה.</p></div>`;
+  const paint=()=>{const q=$('#sq').value.trim().toLowerCase(),dq=digits(q);
+    const rows=all.filter(r=>{const st=dstate(r);return(LF==='all'||(LF==='cert'&&st.cert)||(LF==='exp'&&(st.exp||st.soon)))&&(!q||(r.d&&(r.d.name.toLowerCase().includes(q)||(dq&&digits(r.d.phone).includes(dq)))))});
+    $('#ls').innerHTML=rows.map(r=>{const st=dstate(r);return `<div class="item" data-id="${r.id}"><span><b>${esc(r.d?r.d.name:'לא ניתן לפענח')}</b>${st.cert?'<span class="tag x">נדרש אישור רפואי</span>':''}${st.exp?'<span class="tag r">פג תוקף</span>':st.soon?'<span class="tag x">עומד לפוג</span>':''}<br><span class="note" dir="ltr">${esc(r.d?r.d.phone:'')}</span></span><span class="note">${esc(fmtDT(r.at))}</span></div>`}).join('')||'<p class="note" style="text-align:center;padding:18px">אין הצהרות להצגה.</p>';
+    $$('.item').forEach(i=>i.onclick=()=>showForm(i.dataset.id))};
+  $$('#lf button').forEach(b=>b.onclick=()=>{LF=b.dataset.f;$$('#lf button').forEach(x=>x.classList.toggle('ghost',x!==b));paint()});
+  $('#sq').oninput=paint;paint();
+}
+function docHtml(d){
+  return `<div class="sheet"><h2>Studio Rina</h2><p class="sub">הצהרת בריאות ונהלי רישום</p>
+  <table><tr><td><b>שם</b></td><td>${esc(d.name)}</td></tr>${d.idnum?`<tr><td><b>מספר תעודת זהות</b></td><td dir="ltr" style="text-align:right">${esc(d.idnum)}</td></tr>`:''}${d.age?`<tr><td><b>גיל</b></td><td>${esc(d.age)}</td></tr>`:''}<tr><td><b>טלפון</b></td><td dir="ltr" style="text-align:right">${esc(d.phone)}</td></tr></table>
+  <h3 style="margin-top:14px">הצהרת בריאות</h3><p>${esc(d.intro||'')}</p>
+  <table>${d.qa.map(x=>x.h?`<tr><td colspan="2" style="padding-top:12px"><b>${esc(x.q)}</b></td></tr>`:`<tr><td>${esc(x.q)}</td><td style="width:60px"><b>${x.a==='yes'?'כן':'לא'}</b></td></tr>`).join('')}</table>
+  ${d.needsCert?'<p><b>סומן "כן" באחד הסעיפים: נדרשת תעודה רפואית.</b></p>':''}${d.guidance?`<div class="tx">${esc(d.guidance)}</div>`:''}
+  ${d.details?`<p><b>פרטים:</b></p><div class="tx">${esc(d.details)}</div>`:''}${d.extra?`<p><b>מידע נוסף:</b></p><div class="tx">${esc(d.extra)}</div>`:''}
+  <h3 style="margin-top:14px">חלק ג': הצהרה</h3><div class="tx">${esc(d.confirmText||'')}</div>
+  <h3 style="margin-top:14px">נהלי רישום</h3><div class="tx">${esc(d.terms)}</div><p>המתאמנת אישרה שקראה והבינה את הנהלים.</p>
+  <p style="margin-bottom:0"><b>חתימה:</b></p><img src="${esc(d.signature)}" alt="חתימה"><p class="meta">נחתם על טאבלט הסטודיו בתאריך ${esc(fmtDT(d.signedAt))} · תוקף ההצהרה עד ${esc(d.validUntil?new Date(d.validUntil).toLocaleDateString('he-IL'):'שנתיים מהחתימה')} · גרסת נוסח ${esc(d.version)}</p></div>`;
+}
+function showForm(id){
+  const d=CACHE.get(id);if(!d){toast('לא ניתן לפענח הצהרה זו');return}
+  const{m,close}=modal(`${docHtml(d)}<div class="row" style="margin-top:16px"><button id="pr">הדפסה / שמירה כ-PDF</button><button class="grey" id="dl">מחיקה</button><button class="ghost" data-n>סגירה</button></div>`,true);
+  m.querySelector('[data-n]').onclick=close;
+  m.querySelector('#pr').onclick=()=>{$('#print').innerHTML=docHtml(d);setTimeout(()=>window.print(),80)};
+  m.querySelector('#dl').onclick=async()=>{if(!await confirmBox('מחיקת הצהרה',`למחוק את ההצהרה של ${d.name}? אי אפשר לשחזר.`,'מחיקה',true))return;await dbDel('forms',id);CACHE.delete(id);close();toast('ההצהרה נמחקה');viewManage('list')};
+}
+function tabTexts(){
+  const t=TEXTS;
+  $('#mc').innerHTML=`<div class="card"><h2>נוסחים</h2><p class="note">שאלון הבריאות, ההנחיות וההצהרה הוקלדו מהטופס שרינה שלחה. <b>כדאי לעבור עליהם מול הטופס המקורי ולאשר אותם מול עורך דין לפני שימוש.</b> כל שמירה מעלה את מספר הגרסה (כעת ${t.version}), וכל הצהרה שומרת את הנוסח המדויק שעליו נחתמה.</p>
+  <form id="ft"><label class="chk" style="margin-top:4px"><input type="checkbox" id="t0" ${t.askId?'checked':''}><span>לבקש מספר תעודת זהות (הטופס מבקש אותו)</span></label>
+  <label>הקדמה לשאלון הבריאות</label><textarea id="t2" rows="3">${esc(t.intro)}</textarea>
+  <label>שאלות בריאות (שאלה בכל שורה. שורה שמתחילה ב-# היא כותרת ללא תשובה)</label><textarea id="t3" rows="14">${esc(t.questions.join('\n'))}</textarea>
+  <label>הנחיות (חלק ב')</label><textarea id="t5" rows="10">${esc(t.guidance||'')}</textarea>
+  <label>נוסח ההצהרה (חלק ג')</label><textarea id="t4" rows="6">${esc(t.confirm)}</textarea>
+  <label>נהלי רישום (הטקסט שהמתאמנת קוראת וחותמת עליו)</label><textarea id="t1" rows="12">${esc(t.terms)}</textarea>
+  <p class="err" id="e" role="alert"></p><div class="row"><button>שמירת נוסחים</button><button type="button" class="ghost" id="rd">איפוס לנוסח ההתחלתי</button></div></form></div>`;
+  $('#ft').onsubmit=async ev=>{ev.preventDefault();const qs=$('#t3').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!$('#t1').value.trim()||!qs.some(q=>!isH(q))){$('#e').textContent='נדרשים נהלים ולפחות שאלה אחת';return}
+    TEXTS={rev:DEFAULT_TEXTS.rev,edited:true,askId:$('#t0').checked,version:TEXTS.version+1,updatedAt:Date.now(),terms:$('#t1').value.trim(),intro:$('#t2').value.trim(),questions:qs,guidance:$('#t5').value.trim(),confirm:$('#t4').value.trim()};await dbPut('meta',TEXTS,'texts');toast('הנוסחים נשמרו, גרסה '+TEXTS.version);tabTexts()};
+  $('#rd').onclick=async()=>{if(!await confirmBox('איפוס נוסחים','להחזיר את כל הנוסחים לנוסח ההתחלתי?','איפוס'))return;TEXTS={...DEFAULT_TEXTS,version:TEXTS.version+1,updatedAt:Date.now()};await dbPut('meta',TEXTS,'texts');toast('הנוסחים אופסו');tabTexts()};
+}
+async function tabBackup(){
+  const n=(await dbAll('forms')).length;
+  $('#mc').innerHTML=`<div class="card"><h2>גיבוי</h2><p class="note">הקובץ מכיל את כל ההצהרות <b>מוצפנות</b> (נפתחות רק עם קוד הניהול). כדאי לגבות באופן קבוע ולשמור את הקובץ במחשב או בדוא"ל. נתוני הטאבלט יכולים להימחק אם מנקים את הדפדפן או מאפסים את המכשיר.</p>
+  <div class="row"><button id="ex">הורדת גיבוי (${n} הצהרות)</button><button class="ghost" id="im">שחזור מקובץ גיבוי</button></div></div>
+  <div class="card"><h2>שינוי קוד ניהול</h2><form id="fp"><label>קוד נוכחי</label><input type="password" id="o" autocomplete="current-password"><label>קוד חדש (לפחות 6 תווים)</label><input type="password" id="p1" autocomplete="new-password"><label>אימות קוד חדש</label><input type="password" id="p2" autocomplete="new-password"><p class="err" id="e" role="alert"></p><button>שינוי קוד</button></form></div>`;
+  $('#ex').onclick=exportBackup;$('#im').onclick=pickBackup;
+  $('#fp').onsubmit=async ev=>{ev.preventDefault();const e=$('#e');e.textContent='';const a=$('#p1').value;if(a.length<6){e.textContent='הקוד החדש חייב להכיל לפחות 6 תווים';return}if(a!==$('#p2').value){e.textContent='הקודים החדשים אינם זהים';return}
+    try{const raw=await unwrapPriv(META,$('#o').value);META={pub:META.pub,...await wrapPriv(raw,a)};await dbPut('meta',META,'keys');ev.target.reset();toast('הקוד שונה')}catch{e.textContent='הקוד הנוכחי שגוי'}};
+}
+async function exportBackup(){
+  const forms=await dbAll('forms'),data=JSON.stringify({app:'studio-rina-sign',v:1,exportedAt:Date.now(),keys:META,texts:await dbGet('meta','texts'),forms});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='studio-rina-sign-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('הגיבוי ירד לטאבלט');
+}
+function pickBackup(){
+  const f=document.createElement('input');f.type='file';f.accept='application/json,.json';
+  f.onchange=async()=>{const file=f.files[0];if(!file)return;try{
+    const b=JSON.parse(await file.text());if(b.app!=='studio-rina-sign'||!b.keys||!Array.isArray(b.forms))throw new Error('זה לא קובץ גיבוי של המערכת');
+    const have=await dbAll('forms');
+    if(META&&META.pub===b.keys.pub){/* אותה התקנה: מיזוג */}
+    else if(!META||!have.length){if(META&&!await confirmBox('שחזור','הקוד הנוכחי יוחלף בקוד של הגיבוי. להמשיך?','שחזור',true))return;META=b.keys;await dbPut('meta',META,'keys');if(b.texts){TEXTS={...DEFAULT_TEXTS,...b.texts};await dbPut('meta',b.texts,'texts')}}
+    else throw new Error('הגיבוי שייך להתקנה אחרת. אפשר לשחזר אותו רק על טאבלט ריק, שלא נשמרו בו הצהרות.');
+    let n=0;for(const r of b.forms){await dbPut('forms',r);n++}CACHE=new Map();toast(`שוחזרו ${n} הצהרות. קוד הניהול הוא הקוד של הגיבוי.`);if(mode==='manage')viewManage('list');else goHome();
+  }catch(x){toast(x.message)}};
+  f.click();
+}
+
+/* ===== הפעלה ===== */
+(async()=>{
+  setApp('<main><div class="spin"></div></main>');
+  if(!window.crypto||!crypto.subtle||!window.indexedDB){setApp('<main><div class="card"><h2>הדפדפן אינו נתמך</h2><p>נא לפתוח את הדף בדפדפן עדכני דרך כתובת מאובטחת (https).</p></div></main>');return}
+  try{db=await openDb();META=await dbGet('meta','keys')||null;TEXTS=await getTexts();
+    if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+    if('serviceWorker' in navigator)navigator.serviceWorker.register('/sign-sw.js',{scope:'/sign'}).catch(()=>{});
+    viewHome()}catch(x){setApp('<main><div class="card"><h2>שגיאה בפתיחת האחסון</h2><p class="note">'+esc(x.message)+'</p></div></main>')}
+})();
+</script>
+</body>
+</html>
