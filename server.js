@@ -14,6 +14,7 @@ const DB_URL = process.env.DATABASE_URL;
 if (!SECRET || !ADMIN_PASSWORD || !DB_URL) { console.error('חובה להגדיר SECRET, ADMIN_PASSWORD ו-DATABASE_URL'); process.exit(1); }
 
 const CAP = 6, CANCEL_H = 12, SESSIONS = 12, TZ = 'Asia/Jerusalem';
+const rules = require('./rules'), { epoch, addDays, MORNING_CUTOFF } = rules;
 const local = /localhost|127\.0\.0\.1/.test(DB_URL);
 const pool = new Pool({ connectionString: DB_URL, max: 5, ssl: local || /sslmode=/.test(DB_URL) ? undefined : { rejectUnauthorized: false } });
 pool.on('error', e => console.error('pool', e.message));
@@ -52,6 +53,9 @@ CREATE TABLE IF NOT EXISTS board_items(id SERIAL PRIMARY KEY, member_id INT NOT 
 CREATE INDEX IF NOT EXISTS bd_m ON board_items(member_id);
 ALTER TABLE members ADD COLUMN IF NOT EXISTS renewed_at BIGINT;
 ALTER TABLE members ADD COLUMN IF NOT EXISTS default_pw INT NOT NULL DEFAULT 0;
+ALTER TABLE members ADD COLUMN IF NOT EXISTS paid3 INT NOT NULL DEFAULT 1;
+ALTER TABLE members ADD COLUMN IF NOT EXISTS pay3_due TEXT;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS note TEXT;
 CREATE TABLE IF NOT EXISTS announcements(id SERIAL PRIMARY KEY, text TEXT NOT NULL, created_at BIGINT NOT NULL, active INT NOT NULL DEFAULT 1, emailed INT NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS announcement_reads(announcement_id INT NOT NULL REFERENCES announcements(id) ON DELETE CASCADE, member_id INT NOT NULL REFERENCES members(id) ON DELETE CASCADE, seen_at BIGINT NOT NULL, PRIMARY KEY(announcement_id, member_id));
 CREATE TABLE IF NOT EXISTS plan_requests(id SERIAL PRIMARY KEY, member_id INT NOT NULL REFERENCES members(id) ON DELETE CASCADE, class_id INT NOT NULL REFERENCES classes(id) ON DELETE CASCADE, class2_id INT REFERENCES classes(id) ON DELETE CASCADE, note TEXT, status TEXT NOT NULL DEFAULT 'pending', created_at BIGINT NOT NULL, decided_at BIGINT);
@@ -90,18 +94,12 @@ const hashPw = p => { const s = crypto.randomBytes(16); return s.toString('hex')
 const checkPw = (p, st) => { if (!st) return false; const [s, hx] = st.split(':');
   return crypto.timingSafeEqual(crypto.scryptSync(String(p), Buffer.from(s, 'hex'), 64), Buffer.from(hx, 'hex')); };
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
-const addDays = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const wd = d => new Date(d + 'T00:00:00Z').getUTCDay();
 const validDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d));
 const validTime = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
-function epoch(date, time) { // שעון ישראל -> epoch
-  const g = Date.parse(`${date}T${time}:00Z`);
-  const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(g));
-  const f = k => p.find(x => x.type === k).value;
-  return g - (Date.parse(`${f('year')}-${f('month')}-${f('day')}T${f('hour')}:${f('minute')}:${f('second')}Z`) - g);
-}
 const sessionDates = (c, from, n) => { const f = addDays(from, (c.weekday - wd(from) + 7) % 7); return Array.from({ length: n }, (_, i) => addDays(f, 7 * i)); };
 function futureStart(c) { let from = today(); for (;;) { const d = sessionDates(c, from, 1)[0]; if (epoch(d, c.time) > Date.now() + 2 * 3600e3) return d; from = addDays(d, 1); } }
+const hhmm = rules.hhmm, cancelDeadline = rules.cancelDeadline, cancelMsg = rules.cancelMsg, addMonths = rules.addMonths, payStatus = m => rules.payStatus(m, today());
 const CLS = 'SELECT c.*,t.name AS type FROM classes c LEFT JOIN types t ON t.id=c.type_id';
 const getClass = (id, x) => one(CLS + ' WHERE c.id=$1', [parseInt(id) || 0], x);
 const MSEL = 'SELECT m.*,c.weekday,c."time",t.name AS type,c2.weekday AS weekday2,c2."time" AS time2,t2.name AS type2 FROM members m JOIN classes c ON c.id=m.class_id LEFT JOIN types t ON t.id=c.type_id LEFT JOIN classes c2 ON c2.id=m.class2_id LEFT JOIN types t2 ON t2.id=c2.type_id';
@@ -124,10 +122,10 @@ async function addMember(x, f, list, n) { // list = [{cls,start}] – שיעור
 }
 function memberData(m, bk) {
   const now = Date.now();
-  bk = bk.map(b => ({ id: b.id, starts_at: b.starts_at, status: b.status, kind: b.kind, class_id: b.class_id, date: b.date, closed: !!b.closed, attended: b.attended, type: b.type, canCancel: b.status === 'booked' && b.starts_at - now >= CANCEL_H * 3600e3 }));
+  bk = bk.map(b => ({ id: b.id, starts_at: b.starts_at, status: b.status, kind: b.kind, class_id: b.class_id, date: b.date, closed: !!b.closed, attended: b.attended, type: b.type, canCancel: b.status === 'booked' && now <= cancelDeadline(b) }));
   const cancelled = bk.filter(b => b.kind === 'regular' && b.status === 'cancelled').length;
   const usedMk = bk.filter(b => b.kind === 'makeup' && b.status !== 'cancelled').length;
-  return { id: m.id, name: m.name, phone: m.phone, username: m.username, source: m.source, paid: !!m.paid, weekday: m.weekday, time: m.time, type: m.type, weekday2: m.weekday2, time2: m.time2, type2: m.type2, approved: m.approved !== 0,
+  return { id: m.id, name: m.name, phone: m.phone, username: m.username, source: m.source, paid: !!m.paid, paid3: !!m.paid3, pay3Due: m.pay3_due, payStatus: payStatus(m), weekday: m.weekday, time: m.time, type: m.type, weekday2: m.weekday2, time2: m.time2, type2: m.type2, approved: m.approved !== 0,
     subStart: m.sub_start, subEnd: m.sub_end, renewedAt: m.renewed_at,
     remaining: bk.filter(b => b.status === 'booked' && b.starts_at > now).length,
     done: bk.filter(b => b.status === 'booked' && b.starts_at <= now).length,
@@ -194,17 +192,19 @@ const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 const COOKIE = PROD ? '__Host-s' : 's'; // בייצור: עוגייה שנקשרת לדומיין המדויק, רק ב-HTTPS ובלי Domain
-let CSP = ''; // מדיניות תוכן: סקריפט רק אם הוא זהה בדיוק (hash) לסקריפט שבדף. אין eval ואין סקריפטים חיצוניים
-try {
-  const html = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
-  const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`);
-  CSP = `default-src 'self'; script-src ${hashes.join(' ') || "'none'"}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`;
-} catch { console.warn('לא נמצא public/index.html, מדיניות התוכן לא הופעלה'); }
+function cspFor(file) { // מדיניות תוכן: סקריפט רק אם הוא זהה בדיוק (hash) לסקריפט שבדף. אין eval ואין סקריפטים חיצוניים
+  try {
+    const html = fs.readFileSync(path.join(__dirname, 'public', file), 'utf8');
+    const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${crypto.createHash('sha256').update(m[1]).digest('base64')}'`);
+    return `default-src 'self'; script-src ${hashes.join(' ') || "'none'"}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`;
+  } catch { console.warn('לא נמצא public/' + file + ', מדיניות התוכן שלו לא הופעלה'); return ''; }
+}
+const CSP = cspFor('index.html'), CSP_SIGN = cspFor('sign.html');
 app.use((req, res, next) => {
   if (PROD && req.path !== '/healthz' && req.get('x-forwarded-proto') === 'http') return res.redirect(301, 'https://' + req.get('host') + req.originalUrl);
   const h = { 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin', 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Resource-Policy': 'same-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(self)' };
-  if (CSP) h['Content-Security-Policy'] = CSP;
+  const csp = req.path === '/sign' || req.path === '/sign.html' ? CSP_SIGN : CSP; if (csp) h['Content-Security-Policy'] = csp;
   if (PROD) h['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
   res.set(h); if (req.path.startsWith('/api')) res.set('Cache-Control', 'no-store'); next();
 });
@@ -221,7 +221,8 @@ app.use('/api', (req, res, next) => {
 });
 app.use(express.json({ limit: '10kb' }));
 app.use(cookieParser());
-app.use(express.static('public', { maxAge: '1h', setHeaders: (res, p) => { if (p.endsWith('.html')) res.set('Cache-Control', 'no-cache'); } }));
+app.use(express.static('public', { maxAge: '1h', setHeaders: (res, p) => { if (p.endsWith('.html') || p.endsWith('sign-sw.js') || p.endsWith('.webmanifest')) res.set('Cache-Control', 'no-cache'); } }));
+app.get('/sign', (req, res) => { res.set('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, 'public', 'sign.html')); }); // מסך חתימה לטאבלט, עובד גם בלי אינטרנט
 app.get('/favicon.ico', (req, res) => { const f = ['favicon.png', 'logo.png'].map(n => path.join(__dirname, 'public', n)).find(fs.existsSync); f ? res.sendFile(f) : res.status(204).end(); });
 const setSession = (res, p) => res.cookie(COOKIE, jwt.sign(p, SECRET, { algorithm: 'HS256', expiresIn: '12h' }), { httpOnly: true, sameSite: 'strict', secure: PROD, path: '/', maxAge: 12 * 3600e3 });
 const auth = (role, allowMust) => (req, res, next) => { try { const p = jwt.verify(req.cookies[COOKIE], SECRET, { algorithms: ['HS256'] }); if (p.role !== role) throw 0;
@@ -275,13 +276,13 @@ app.get('/api/me', auth('member'), h(async (req, res) => {
   const seenIds = new Set((await q('SELECT announcement_id a FROM announcement_reads WHERE member_id=$1', [m.id])).map(r => r.a));
   d.announcements = (await q('SELECT id,text,created_at FROM announcements WHERE active=1 ORDER BY id DESC LIMIT 5')).map(a => ({ id: a.id, text: a.text, createdAt: a.created_at, seen: seenIds.has(a.id) }));
   const pr = await one("SELECT * FROM plan_requests WHERE member_id=$1 AND status='pending'", [m.id]); d.planRequest = pr ? { classId: pr.class_id, classId2: pr.class2_id, note: pr.note, createdAt: pr.created_at } : null;
-  res.json({ ...d, cancelHours: CANCEL_H });
+  res.json({ ...d, cancelHours: CANCEL_H, morningCutoff: MORNING_CUTOFF });
 }));
 app.post('/api/cancel/:id', auth('member'), h(async (req, res) => {
   const out = await tx(async x => {
     const b = await one('SELECT * FROM bookings WHERE id=$1 AND member_id=$2', [parseInt(req.params.id) || 0, req.user.id], x);
     if (!b || b.status !== 'booked') throw new E('השיעור לא נמצא', 404);
-    if (b.starts_at - Date.now() < CANCEL_H * 3600e3) throw new E(`אפשר לבטל עד ${CANCEL_H} שעות לפני השיעור`);
+    if (Date.now() > cancelDeadline(b)) throw new E(cancelMsg(b));
     await q("UPDATE bookings SET status='cancelled' WHERE id=$1", [b.id], x);
     await promote(x, b.class_id, b.date); // מי שברשימת המתנה נכנסת במקומה
     return { ok: true, last: await booked(x, b.class_id, b.date) === 0, starts_at: b.starts_at };
@@ -438,7 +439,8 @@ async function renewMember(x, m, n) { // חידוש מנוי: עוד אימונ�
     for (const d of dates) await insB(x, m.id, cid, d, epoch(d, cls.time), 'regular');
     if (dates[n - 1] > end) end = dates[n - 1];
   }
-  await q('UPDATE members SET sub_end=$1, paid=0 WHERE id=$2', [end, m.id], x);
+  const start = m.sub_end && m.sub_end >= today() ? addDays(m.sub_end, 1) : today();
+  await q('UPDATE members SET sub_end=$1, paid=0, paid3=0, pay3_due=$3 WHERE id=$2', [end, m.id, addMonths(start, 2)], x);
 }
 app.post('/api/admin/members/:id/renew', A, h(async (req, res) => {
   const n = Math.min(Math.max(parseInt(req.body.sessions) || SESSIONS, 1), 30);
@@ -538,7 +540,7 @@ app.get('/api/admin/export.csv', A, h(async (req, res) => {
   const cell = v => { v = String(v ?? ''); if (/^[=@]|^[+\-](?!\d)/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
   const rows = [['שם','טלפון','שיעור ראשון','שיעור שני','תחילת מנוי','סוף מנוי','אימונים שנותרו','בוצעו','להשלמה','שולם','סטטוס']];
   for (const m of ms) { const d = memberData(m, bks.filter(b => b.member_id === m.id));
-    rows.push([m.name, m.phone, D[m.weekday] + ' ' + m.time, m.weekday2 != null ? D[m.weekday2] + ' ' + m.time2 : '', m.sub_start, m.sub_end, d.remaining, d.done, d.credits, m.paid ? 'שולם' : 'לא שולם', m.approved === 0 ? 'ממתינה לאישור' : 'פעילה']); }
+    rows.push([m.name, m.phone, D[m.weekday] + ' ' + m.time, m.weekday2 != null ? D[m.weekday2] + ' ' + m.time2 : '', m.sub_start, m.sub_end, d.remaining, d.done, d.credits, ({ ok: 'שולם', unpaid: 'לא שולם', third_due: 'החודש השלישי לא שולם', third_later: 'שולמו חודשיים' })[payStatus(m)], m.approved === 0 ? 'ממתינה לאישור' : 'פעילה']); }
   res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="members.csv"' });
   res.send('\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n'));
 }));
@@ -574,13 +576,15 @@ if (MOCK) { // לבדיקות אוטומטיות בלבד (לא פעיל ביי�
   app.get('/api/_test/outbox', (req, res) => res.json(outbox));
   app.post('/api/_test/run-reminders', h(async (req, res) => res.json({ sent: await runReminders() })));
 }
-app.post('/api/admin/members/:id/payment', A, h(async (req, res) => { // רישום תשלום (סכום בשקלים שלמים) וסימון "שולם"
+app.post('/api/admin/members/:id/payment', A, h(async (req, res) => { // רישום תשלום (סכום בשקלים שלמים), ומה הוא מכסה: חודשיים ראשונים, החודש השלישי או הכול
   const amount = parseInt(req.body.amount), date = validDate(req.body.date) ? req.body.date : today();
   if (!(amount >= 1 && amount <= 100000)) throw new E('נא להזין סכום תקין בשקלים');
   await tx(async x => {
-    const id = parseInt(req.params.id) || 0; if (!await one('SELECT 1 x FROM members WHERE id=$1', [id], x)) throw new E('לא נמצאה', 404);
-    await q('INSERT INTO payments(member_id,amount,"date",created_at) VALUES($1,$2,$3,$4)', [id, amount, date, Date.now()], x);
-    await q('UPDATE members SET paid=1 WHERE id=$1', [id], x);
+    const id = parseInt(req.params.id) || 0, m = await one('SELECT * FROM members WHERE id=$1', [id], x); if (!m) throw new E('לא נמצאה', 404);
+    const covers = ['first', 'third', 'all'].includes(req.body.covers) ? req.body.covers : (!m.paid ? 'first' : !m.paid3 ? 'third' : 'first'), note = { first: 'חודשיים ראשונים', third: 'החודש השלישי', all: 'שלושת החודשים' }[covers];
+    await q('INSERT INTO payments(member_id,amount,"date",created_at,note) VALUES($1,$2,$3,$4,$5)', [id, amount, date, Date.now(), note], x);
+    if (covers === 'first' || covers === 'all') await q('UPDATE members SET paid=1 WHERE id=$1', [id], x);
+    if (covers === 'third' || covers === 'all') await q('UPDATE members SET paid3=1 WHERE id=$1', [id], x);
   });
   res.json({ ok: true });
 }));
@@ -588,7 +592,7 @@ app.get('/api/admin/payments', A, h(async (req, res) => { // הכנסות החו
   const t = today(), mon = t.slice(0, 7), prev = (() => { const d = new Date(mon + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); })();
   const sum = async pre => (await one('SELECT COALESCE(SUM(amount),0)::int s FROM payments WHERE "date" LIKE $1', [pre + '%'])).s;
   res.json({ thisMonth: await sum(mon), lastMonth: await sum(prev), year: await sum(t.slice(0, 4)),
-    list: await q('SELECT p.id,p.member_id,p.amount,p."date",m.name FROM payments p JOIN members m ON m.id=p.member_id ORDER BY p."date" DESC,p.id DESC LIMIT 60') });
+    list: await q('SELECT p.id,p.member_id,p.amount,p."date",p.note,m.name FROM payments p JOIN members m ON m.id=p.member_id ORDER BY p."date" DESC,p.id DESC LIMIT 60') });
 }));
 app.delete('/api/admin/payments/:id', A, h(async (req, res) => { await q('DELETE FROM payments WHERE id=$1', [parseInt(req.params.id) || 0]); res.json({ ok: true }); }));
 const changeCreds = h(async (req, res) => { // החלפת שם משתמש ו/או סיסמה על ידי המתאמנת (דורש את הסיסמה הנוכחית)
@@ -607,9 +611,9 @@ app.post('/api/password', auth('member'), changeCreds);
 // ---- דף ראשי ציבורי: טקסט, מחירים ופרטי קשר שהמנהלת עורכת בעצמה ----
 const SITE_DEFAULT = { tagline: 'חוגי ספורט ואימוני כושר בקבוצות קטנות', about: 'סטודיו לאימוני כושר וחוגי ספורט לנשים, בקבוצות קטנות של עד 6 מתאמנות. אווירה נעימה, ליווי אישי ושיעורים קבועים לאורך השבוע.', phone: '', address: '',
   prices: [
-    { name: 'אימון אחד בשבוע', price: '180 ₪ לחודש', note: 'מנוי ל-3 חודשים', badge: '', features: ['שיעור קבוע אחד בשבוע', 'קבוצה קטנה של עד 6 מתאמנות', 'ביטול עד 12 שעות לפני, עם זכות השלמה'] },
-    { name: 'שני אימונים בשבוע', price: '320 ₪ לחודש', note: '160 ₪ לחודש לכל אימון שבועי', badge: '', features: ['שני שיעורים קבועים בשבוע', 'קבוצה קטנה של עד 6 מתאמנות', 'ביטול עד 12 שעות לפני, עם זכות השלמה', 'מחיר מוזל לכל אימון'] },
-    { name: 'שלושה אימונים בשבוע', price: '420 ₪ לחודש', note: '140 ₪ לחודש לכל אימון שבועי', badge: 'הכי משתלם', features: ['שלושה שיעורים קבועים בשבוע', 'קבוצה קטנה של עד 6 מתאמנות', 'ביטול עד 12 שעות לפני, עם זכות השלמה', 'המחיר הנמוך ביותר לאימון'] }] };
+    { name: 'אימון אחד בשבוע', price: '180 ₪ לחודש', note: 'מנוי ל-3 חודשים', badge: '', features: ['שיעור קבוע אחד בשבוע', 'קבוצה קטנה של עד 6 מתאמנות', 'ביטול עד 12 שעות לפני (אימון בוקר: עד 21:00 בערב שלפני), עם זכות השלמה'] },
+    { name: 'שני אימונים בשבוע', price: '320 ₪ לחודש', note: '160 ₪ לחודש לכל אימון שבועי', badge: '', features: ['שני שיעורים קבועים בשבוע', 'קבוצה קטנה של עד 6 מתאמנות', 'ביטול עד 12 שעות לפני (אימון בוקר: עד 21:00 בערב שלפני), עם זכות השלמה', 'מחיר מוזל לכל אימון'] },
+    { name: 'שלושה אימונים בשבוע', price: '420 ₪ לחודש', note: '140 ₪ לחודש לכל אימון שבועי', badge: 'הכי משתלם', features: ['שלושה שיעורים קבועים בשבוע', 'קבוצה קטנה של עד 6 מתאמנות', 'ביטול עד 12 שעות לפני (אימון בוקר: עד 21:00 בערב שלפני), עם זכות השלמה', 'המחיר הנמוך ביותר לאימון'] }] };
 async function siteContent() { const r = await one("SELECT v FROM meta WHERE k='site'"); let c = {}; try { c = JSON.parse(r.v); } catch {} return { ...SITE_DEFAULT, ...c }; }
 app.get('/api/public', h(async (req, res) => { // בלי מספרי מקומות פנויים: זה מידע פנימי
   const cl = await q(CLS);
